@@ -92,6 +92,16 @@ describe('posting a sale', () => {
     expect((await getProduct(db, tea))!.level.qtyMilli).toBe(76_000);
   });
 
+  it('wholesale lines keep the consumer price of the sold unit (carton: its own retail price)', async () => {
+    const c = await createCustomer(ctx, { name: 'بقالة', mobile: '01012345679', priceTier: 'wholesale' });
+    const lines = [await cartLineFor(db, ctx.settings, tea, null, 'wholesale', 2000), await cartLineFor(db, ctx.settings, tea, await cartonRowId(tea), 'wholesale', 1000)];
+    expect(lines.map((l) => [l.unitPriceMinor, l.consumerPriceMinor])).toEqual([[2000, 2280], [48_000, 50_000]]);
+    const r = await postSale(ctx, { lines, priceTier: 'wholesale', customerId: c, customerName: 'بقالة' }, [{ method: 'cash', amountMinor: 52_000 }]);
+    const s = (await getSale(db, r.docId))!;
+    expect(s.lines.map((l) => l.consumerPriceMinor)).toEqual([2280, 50_000]);
+    expect(await verifyChain(db, 'dev-1')).toMatchObject({ ok: true });
+  });
+
   it('split payment and credit (آجل) to a customer updates the customer balance', async () => {
     const c = await createCustomer(ctx, { name: 'محمود', mobile: '01012345678' });
     const d = { ...(await draft([oil, 2000])), customerId: c, customerName: 'محمود' };

@@ -120,6 +120,13 @@
       "when": 1795501814731,
       "tag": "0016_shop_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1795895787217,
+      "tag": "0017_consumer_price",
+      "breakpoints": true
     }
   ]
 }

@@ -208,6 +208,7 @@ export async function productListForExport(db: Db) {
       unitName: units.nameAr,
       costMinor: products.costMinor,
       retailPriceMinor: products.retailPriceMinor,
+      wholesalePriceMinor: products.wholesalePriceMinor,
       qtyMilli: stockLevels.qtyMilli,
       trackStock: products.trackStock,
     })

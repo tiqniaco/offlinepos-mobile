@@ -463,6 +463,8 @@ export const salesLines = sqliteTable(
     businessDay: integer('business_day'),
     offerId: text('offer_id'),
     offerDiscountMinor: integer('offer_discount_minor').notNull().default(0),
+    /** Wholesale: the consumer (retail) price of this unit at sale time, printed for the buying shop; null = none set. */
+    consumerPriceMinor: integer('consumer_price_minor'),
   },
   (t) => [index('sales_lines_doc').on(t.docId), index('sales_lines_product_day').on(t.productId, t.businessDay), index('sales_lines_day').on(t.businessDay), index('sales_lines_original').on(t.originalLineId)],
 );

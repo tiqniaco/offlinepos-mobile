@@ -13,6 +13,7 @@ import { useCart } from '../../state/cart';
 import { useScanner } from '../../state/scanner';
 import { toast } from '../../state/toast';
 import { useApp } from '../../state/app';
+import { Segmented } from '../../features/common/Segmented';
 import { findByBarcode, listProducts } from '../../domain/inventory/products';
 import { cartLineFor, listDrafts, parkSale, priceDraft, saveQuotation, type PricedDraft } from '../../domain/sales/sales';
 import { getCustomer, partyBalance } from '../../domain/parties/customers';
@@ -34,6 +35,19 @@ export default function Sell() {
   const insets = useSafeAreaInsets();
   const ctx = useSalesCtx();
   const settings = useSalesSettings();
+  const wholesaleMode = useApp((s) => !!s.settings.wholesaleMode);
+  /** Re-price lines still at catalog price for a tier (customer picked, or the wholesale/retail switch). */
+  const retier = async (tier: 'retail' | 'wholesale') => {
+    try {
+      for (const l of useCart.getState().lines) {
+        if (l.unitPriceMinor !== l.catalogPriceMinor) continue;
+        const fresh = await cartLineFor(getDb(), settings, l.productId, l.productUnitId, tier, l.qtyMilli);
+        useCart.getState().update(l.key, { unitPriceMinor: fresh.unitPriceMinor, catalogPriceMinor: fresh.catalogPriceMinor, consumerPriceMinor: fresh.consumerPriceMinor });
+      }
+    } catch (e) {
+      toast(salesErrorMessage(t, e), 'error');
+    }
+  };
   const currency = useCurrency();
   const user = useApp((s) => s.user);
   const cart = useCart();
@@ -199,6 +213,17 @@ export default function Sell() {
         priced={priced}
         tip={
           <>
+            {wholesaleMode ? (
+              <Segmented
+                value={cart.priceTier}
+                onChange={(v) => {
+                  if (v === cart.priceTier) return;
+                  cart.setCustomer(cart.customerId, cart.customerName, v);
+                  void retier(v);
+                }}
+                options={[{ value: 'retail', label: t('wholesale.retail') }, { value: 'wholesale', label: t('wholesale.wholesale') }]}
+              />
+            ) : null}
             {priceErr ? <Banner tone="danger" text={priceErr} /> : null}
             <Tip id="pos" />
           </>
@@ -315,16 +340,7 @@ export default function Sell() {
           setCustOpen(false);
           cart.setCustomer(c?.id ?? null, c?.name ?? null, c?.priceTier ?? 'retail');
           // Re-price existing lines for the customer's tier (only lines still at catalog price).
-          const tier = c?.priceTier ?? 'retail';
-          try {
-            for (const l of useCart.getState().lines) {
-              if (l.unitPriceMinor !== l.catalogPriceMinor) continue;
-              const fresh = await cartLineFor(getDb(), settings, l.productId, l.productUnitId, tier, l.qtyMilli);
-              cart.update(l.key, { unitPriceMinor: fresh.unitPriceMinor, catalogPriceMinor: fresh.catalogPriceMinor });
-            }
-          } catch (e) {
-            toast(salesErrorMessage(t, e), 'error');
-          }
+          await retier(c?.priceTier ?? 'retail');
         }}
       />
       <InvoiceDiscountSheet

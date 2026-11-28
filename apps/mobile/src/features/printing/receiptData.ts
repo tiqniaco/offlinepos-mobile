@@ -28,7 +28,9 @@ export interface ReceiptData {
   /** Quotations: valid until (ms). */
   validUntil?: number | null;
   /** Item # / barcode / SKU per line (printed when the template asks for it). */
-  lines: { name: string; qtyMilli: number; unit: string; priceMinor: number; discountMinor: number; totalMinor: number; code?: string | null }[];
+  lines: { name: string; qtyMilli: number; unit: string; priceMinor: number; discountMinor: number; totalMinor: number; code?: string | null; /** Wholesale: consumer price of the unit. */ consumerMinor?: number | null }[];
+  /** Wholesale invoice to a shop: print the consumer price column (and the shop's margin when asked). */
+  wholesale?: { profit: boolean } | null;
   discountMinor: number;
   netMinor: number;
   taxMinor: number;
@@ -86,7 +88,8 @@ export async function buildReceiptData(docId: string): Promise<ReceiptData> {
     customerPhone: party?.mobile ? phoneLabel(party.mobile) : null,
     note: d.note,
     validUntil: d.type === 'QUOTATION' ? (d.createdAt + template.quoteValidDays * 86_400_000) : null,
-    lines: s.lines.map((l) => ({ name: l.nameSnapshot, qtyMilli: l.qtyMilli, unit: l.unitNameSnapshot, priceMinor: l.unitPriceMinor, discountMinor: l.offerDiscountMinor + l.lineDiscountMinor + l.invoiceDiscountMinor, totalMinor: l.totalMinor, code: codes.get(l.productId) ?? codes.get(`u:${l.productUnitId}`) ?? null })),
+    lines: s.lines.map((l) => ({ name: l.nameSnapshot, qtyMilli: l.qtyMilli, unit: l.unitNameSnapshot, priceMinor: l.unitPriceMinor, discountMinor: l.offerDiscountMinor + l.lineDiscountMinor + l.invoiceDiscountMinor, totalMinor: l.totalMinor, code: codes.get(l.productId) ?? codes.get(`u:${l.productUnitId}`) ?? null, consumerMinor: l.consumerPriceMinor ?? null })),
+    wholesale: d.priceTier === 'wholesale' && settings.wholesaleMode && s.lines.some((l) => (l.consumerPriceMinor ?? 0) > 0) ? { profit: !!settings.showRetailerProfit } : null,
     discountMinor: d.offerDiscountMinor + d.lineDiscountMinor + d.couponDiscountMinor + d.invoiceDiscountMinor,
     netMinor: d.netMinor,
     taxMinor: d.taxMinor,

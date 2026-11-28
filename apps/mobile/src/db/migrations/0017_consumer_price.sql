@@ -1,0 +1,1 @@
+ALTER TABLE `sales_lines` ADD `consumer_price_minor` integer;

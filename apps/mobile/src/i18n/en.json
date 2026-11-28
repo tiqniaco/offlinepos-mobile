@@ -1436,14 +1436,16 @@
       "aging_s": "Supplier aging",
       "expenses": "Expenses",
       "shifts": "Shifts",
-      "stock_counts": "Stock count report"
+      "stock_counts": "Stock count report",
+      "sales_tier": "Sales: wholesale vs retail"
     },
     "dim": {
       "day": "Day",
       "product": "Product",
       "category": "Category",
       "customer": "Customer",
-      "user": "User"
+      "user": "User",
+      "tier": "Wholesale / retail"
     },
     "col": {
       "sales": "Sales",
@@ -2411,5 +2413,23 @@
     "confirmBody": "The shop data will be erased from this phone; you can restore it from the backup when you sign in again.",
     "confirmNoBackup": "There is no recent backup! If you sign out now, work that is not in a backup is lost for good.",
     "confirmGo": "Sign out"
+  },
+  "wholesale": {
+    "title": "Wholesale",
+    "mode": "I sell wholesale to shops",
+    "modeHint": "Wholesale invoices show the consumer price, the sale screen gets a wholesale / retail switch, and you get a price list for shops.",
+    "profit": "Show “Your profit” on invoices",
+    "profitHint": "The difference between the consumer price and your price, as an amount and a percentage, so the shop sees its margin.",
+    "retail": "Retail",
+    "wholesale": "Wholesale",
+    "consumerPrice": "Consumer price",
+    "ourPrice": "Wholesale price",
+    "unit": "Unit",
+    "shopMarginCol": "Shop margin",
+    "aboveConsumer": "The wholesale price is higher than the consumer price. Check the prices.",
+    "shopMargin": "The shop earns {{pct}}% selling at the consumer price.",
+    "priceListTitle": "Wholesale price list",
+    "priceListPdf": "Wholesale price list (PDF)",
+    "priceListExcel": "Wholesale price list (Excel)"
   }
 }

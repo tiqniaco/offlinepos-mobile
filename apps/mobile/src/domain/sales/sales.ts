@@ -73,6 +73,8 @@ export interface CartLine {
   discount?: Discount | null;
   /** For category-scoped offers. */
   categoryId?: string | null;
+  /** The unit's consumer (retail) price, when one is set: printed on wholesale invoices for the buying shop. */
+  consumerPriceMinor?: number | null;
 }
 
 export interface SaleDraft {
@@ -130,6 +132,7 @@ export async function cartLineFor(db: Db, s: SalesSettings, productId: string, p
   const basePrice = tier === 'wholesale' ? p.wholesalePriceMinor || p.retailPriceMinor : p.retailPriceMinor;
   const price = pu.isBase ? basePrice : (own ?? Math.round((basePrice * pu.factorMilli) / 1000));
   const rate = s.vatRegistered ? (p.taxRateBp ?? s.vatRateBp) : 0;
+  const consumer = pu.isBase ? p.retailPriceMinor : (pu.retailPriceMinor ?? Math.round((p.retailPriceMinor * pu.factorMilli) / 1000));
   return {
     key: `${productId}:${pu.id}`,
     productId,
@@ -142,6 +145,7 @@ export async function cartLineFor(db: Db, s: SalesSettings, productId: string, p
     catalogPriceMinor: price,
     taxRateBp: rate,
     categoryId: p.categoryId ?? null,
+    consumerPriceMinor: consumer > 0 ? consumer : null,
   };
 }
 
@@ -340,6 +344,7 @@ export async function postSale(ctx: SalesCtx, draft: SaleDraft, pays: PaymentInp
         baseQtyMilli: toBaseQty(l.qtyMilli, l.factorMilli),
         unitPriceMinor: l.unitPriceMinor,
         catalogPriceMinor: l.catalogPriceMinor,
+        consumerPriceMinor: l.consumerPriceMinor ?? null,
         discountJson: l.discount ? JSON.stringify(l.discount) : null,
         grossMinor: pl.grossMinor,
         lineDiscountMinor: pl.lineDiscountMinor,
@@ -508,6 +513,7 @@ async function saveDraftDoc(ctx: SalesCtx, draft: SaleDraft, type: 'INVOICE' | '
         baseQtyMilli: toBaseQty(l.qtyMilli, l.factorMilli),
         unitPriceMinor: l.unitPriceMinor,
         catalogPriceMinor: l.catalogPriceMinor,
+        consumerPriceMinor: l.consumerPriceMinor ?? null,
         discountJson: l.discount ? JSON.stringify(l.discount) : null,
         grossMinor: pl.grossMinor,
         lineDiscountMinor: pl.lineDiscountMinor,
@@ -574,6 +580,7 @@ export async function loadDraft(db: Db, id: string, opts: { settings?: SalesSett
     taxRateBp: l.taxRateBp,
     discount: l.discountJson ? (JSON.parse(l.discountJson) as Discount) : null,
     categoryId: categoryId ?? null,
+    consumerPriceMinor: l.consumerPriceMinor ?? null,
   }));
   let repriced: Repriced | undefined;
   if (opts.settings && doc.type === 'INVOICE' && doc.status === 'PARKED') {

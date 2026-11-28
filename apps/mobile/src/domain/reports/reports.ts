@@ -104,7 +104,7 @@ export interface SalesRow {
   profitMinor: number;
 }
 
-export type SalesGroup = 'day' | 'product' | 'category' | 'customer' | 'user';
+export type SalesGroup = 'day' | 'product' | 'category' | 'customer' | 'user' | 'tier';
 
 type Agg = { k: string; invoices: Num; qty: Num; sales: Num; net: Num; tax: Num; disc: Num; rets: Num; costm: Num };
 
@@ -176,6 +176,11 @@ export async function salesBy(db: Db, group: SalesGroup, r: Range): Promise<Sale
       .map((x) => fromAgg(String(x.k), String(x.k), x))
       .filter((x) => x.salesMinor || x.invoices)
       .sort((a, b) => Number(a.key) - Number(b.key));
+  }
+  if (group === 'tier') {
+    // Retail vs wholesale invoices (no monthly roll-up for this split: read the lines of the range).
+    const rows = await all<Agg>(db, sql`SELECT d.price_tier AS k, ${LCOLS} FROM sales_lines l JOIN sales_docs d ON d.id = l.doc_id WHERE l.business_day BETWEEN ${r.from} AND ${r.to} AND ${LIVE_LINES} GROUP BY 1`);
+    return rows.map((x) => fromAgg(String(x.k), String(x.k), x)).filter((x) => x.salesMinor || x.invoices).sort((a, b) => b.salesMinor - a.salesMinor);
   }
   const byKey = await aggregate(db, group === 'customer' ? 'C' : group === 'user' ? 'U' : 'P', r);
   const keys = [...byKey.keys()].filter(Boolean);

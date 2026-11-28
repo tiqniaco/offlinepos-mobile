@@ -115,6 +115,9 @@ export function ReceiptView({ d, dots }: { d: ReceiptData; dots: number }) {
               {m(l.totalMinor)}
             </T>
           </View>
+          {d.wholesale && l.consumerMinor ? (
+            <T s={18}>{`سعر الجمهور ${m(l.consumerMinor)}${d.wholesale.profit && l.consumerMinor > l.priceMinor ? ` · ربحك ${m(l.consumerMinor - l.priceMinor)}${l.priceMinor > 0 ? ` (${Math.round(((l.consumerMinor - l.priceMinor) * 100) / l.priceMinor)}%)` : ''}` : ''}`}</T>
+          ) : null}
           {tpl.showDiscount && l.discountMinor > 0 ? <T s={18}>{`خصم ${m(l.discountMinor)}`}</T> : null}
         </View>
       ))}

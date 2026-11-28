@@ -102,6 +102,10 @@ describe('reports', () => {
     expect(byProduct.find((x) => x.label === 'زيت')!.discountMinor).toBe(1596);
     expect((await salesBy(db, 'category', r)).find((x) => x.label === 'مشروبات')!.salesMinor).toBe(11_400 + 4000 - 2280);
     expect((await salesBy(db, 'customer', r)).find((x) => x.label === 'محمود')!.salesMinor).toBe(11_400 + 14_364 - 2280);
+    // All these sales are retail: the wholesale/retail split adds up to the same total.
+    const byTier = await salesBy(db, 'tier', r);
+    expect(byTier.map((x) => x.key)).toEqual(['retail']);
+    expect(byTier[0]!.salesMinor).toBe(total);
     const byUser = await salesBy(db, 'user', r);
     expect(byUser.find((x) => x.key === 'u-cashier')!.invoices).toBe(1);
     expect((await discountsByUser(db, r)).find((x) => x.key === 'u-cashier')!.invoiceMinor).toBe(560);

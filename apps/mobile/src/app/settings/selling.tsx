@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Screen, Text, Card, Button, Choice, TextField, SectionTitle, Banner, Icon, Chip, QtyField, colors, fonts } from '../../ui';
+import { Screen, Text, Card, Button, Choice, TextField, SectionTitle, Banner, Icon, Chip, QtyField, IconBadge, colors, fonts } from '../../ui';
 import { PRICE_ROUNDING_STEPS, markupPrice, pricingOf } from '../../domain/inventory/quickPricing';
 import { money } from '../../lib/format';
 import { Pressable } from '../../ui/Press';
@@ -49,6 +49,30 @@ export default function SellingSettings() {
     }
   };
 
+  const wholesaleMode = useApp((s) => !!s.settings.wholesaleMode);
+  const showProfit = useApp((s) => !!s.settings.showRetailerProfit);
+  const setFlag = async (key: 'wholesaleMode' | 'showRetailerProfit', v: boolean) => {
+    try {
+      await changeSetting(getDb(), key, v, ctx);
+      await reloadAppData();
+      toast(t('common.saved'));
+    } catch (e) {
+      toast(errorMessage(t, e), 'error');
+    }
+  };
+  const toggleRow = (testID: string, icon: 'store' | 'chart', title: string, hint: string, value: boolean, onChange: (v: boolean) => void) => (
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <IconBadge name={icon} hue="primary" />
+        <View style={{ flex: 1 }}>
+          <Text variant="subtitle">{title}</Text>
+          <Text variant="caption">{hint}</Text>
+        </View>
+        <Switch testID={testID} accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+      </View>
+    </Card>
+  );
+
   const setPricing = async <K extends 'defaultMarkupBp' | 'priceRoundingMinor'>(key: K, v: number) => {
     try {
       await changeSetting(getDb(), key, v, ctx);
@@ -95,6 +119,10 @@ export default function SellingSettings() {
         <Choice testID="neg-warn" icon="warning" hue="amber" title={t('selling.warn')} hint={t('selling.warnHint')} selected={negative === 'warn'} onPress={() => void setNegative('warn')} />
         <Choice testID="neg-block" icon="lock" hue="rose" title={t('selling.block')} hint={t('selling.blockHint')} selected={negative === 'block'} onPress={() => void setNegative('block')} />
       </View>
+
+      <SectionTitle>{t('wholesale.title')}</SectionTitle>
+      {toggleRow('wholesale-mode', 'store', t('wholesale.mode'), t('wholesale.modeHint'), wholesaleMode, (v) => void setFlag('wholesaleMode', v))}
+      {wholesaleMode ? toggleRow('wholesale-profit', 'chart', t('wholesale.profit'), t('wholesale.profitHint'), showProfit, (v) => void setFlag('showRetailerProfit', v)) : null}
 
       <SectionTitle>{t('selling.pricingTitle')}</SectionTitle>
       <Text variant="caption">{t('selling.pricingHint')}</Text>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useApp } from '../../state/app';
 import { Sheet, ListGroup, ListRow, Chip } from '../../ui';
 import { useCan } from './useInvCtx';
 import { exportProductsToExcel } from './excel';
@@ -14,7 +15,7 @@ import { getDb } from '../../db/client';
 import { productListForExport } from '../../domain/inventory/import';
 import { approveDataExport } from '../approval/exportGate';
 import { exportReport } from '../export/actions';
-import { productsListDoc } from '../export/lists';
+import { productsListDoc, wholesalePriceListDoc } from '../export/lists';
 import { bizHeader } from '../export/builders';
 
 /** "⋯" menu of the products tab: everything that isn't "add" lives here (SPEC §10: no clutter). */
@@ -25,6 +26,27 @@ export function ProductsMenu({ visible, onClose }: { visible: boolean; onClose: 
   const costView = useCan('cost.view');
   const [busy, setBusy] = useState(false);
   const gate = useApprovalGate();
+  const wholesaleMode = useApp((s) => !!s.settings.wholesaleMode);
+  /** «قايمة أسعار الجملة» as PDF or Excel (a data export: «تأكيد المدير» when the shop asks for it). */
+  const priceList = (kind: 'pdf' | 'excel') => {
+    if (busy) return;
+    const run = async (approval: Approval | null) => {
+      setBusy(true);
+      try {
+        await approveDataExport('export', 'price_list', approval);
+        await exportReport(wholesalePriceListDoc(await productListForExport(getDb()), await bizHeader()), kind);
+      } catch (e) {
+        toast(errorMessage(t, e), 'error');
+      } finally {
+        setBusy(false);
+        onClose();
+      }
+    };
+    if (gate.needs('export')) {
+      onClose();
+      gate.run('export', (a) => run(a));
+    } else void run(null);
+  };
   const go = (path: Parameters<typeof router.push>[0]) => {
     onClose();
     router.push(path);
@@ -86,6 +108,8 @@ export function ProductsMenu({ visible, onClose }: { visible: boolean; onClose: 
         } else void doPdf(null);
       },
     },
+    wholesaleMode && { key: 'plPdf', icon: 'file' as const, hue: 'primary' as const, title: t('wholesale.priceListPdf'), onPress: () => priceList('pdf') },
+    wholesaleMode && { key: 'plXls', icon: 'sheet' as const, hue: 'leaf' as const, title: t('wholesale.priceListExcel'), onPress: () => priceList('excel') },
     adjust && { key: 'check', icon: 'refresh' as const, hue: 'ink' as const, title: t('products.checkStock'), onPress: () => go('/products/check') },
   ].filter(Boolean) as { key: string; icon: 'layers'; hue: 'amber'; title: string; onPress: () => void }[];
   return (

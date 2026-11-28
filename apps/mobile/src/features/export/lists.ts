@@ -377,6 +377,7 @@ export interface ProductListDocRow {
   barcode: string | null;
   costMinor: number;
   retailPriceMinor: number;
+  wholesalePriceMinor?: number;
   qtyMilli: number;
   trackStock: boolean;
 }
@@ -410,5 +411,40 @@ export function productsListDoc(rows: ProductListDocRow[], b: BizHeader, opts: {
     }),
     totals: opts.includeCost ? [{ label: t('lists.stockValue'), value: `${m(value)} ${cur(c)}`, strong: true }] : [],
     fileName: `products-${stamp()}`,
+  };
+}
+
+/**
+ * Wholesale price list for the shops we sell to: our (wholesale) price, the consumer price and the shop's margin.
+ * No cost or stock. Products without a consumer price show «—» there.
+ */
+export function wholesalePriceListDoc(rows: ProductListDocRow[], b: BizHeader): ReportDoc {
+  const c = b.currency;
+  return {
+    title: t('wholesale.priceListTitle'),
+    date: Date.now(),
+    period: null,
+    ...b,
+    vatNumber: null,
+    summary: [countLine(rows.length)],
+    columns: [
+      { key: 'name', label: t('report.item') },
+      { key: 'unit', label: t('wholesale.unit'), plain: true },
+      { key: 'price', label: t('wholesale.ourPrice'), num: true },
+      { key: 'consumer', label: t('wholesale.consumerPrice'), num: true },
+      { key: 'margin', label: t('wholesale.shopMarginCol'), num: true, plain: true },
+    ],
+    rows: rows.map((r): ReportRow => {
+      const name = r.variantLabel ? `${r.name} - ${r.variantLabel}` : r.name;
+      const ours = r.wholesalePriceMinor || r.retailPriceMinor;
+      const consumer = r.retailPriceMinor > 0 ? r.retailPriceMinor : null;
+      const pct = consumer != null && ours > 0 && consumer > ours ? Math.round(((consumer - ours) * 100) / ours) : null;
+      return {
+        cells: { name, unit: r.unitName, price: `${m(ours)} ${cur(c)}`, consumer: consumer != null ? `${m(consumer)} ${cur(c)}` : '—', margin: pct != null ? `${pct}%` : '—' },
+        values: { name, unit: r.unitName, price: money(ours), consumer: consumer != null ? money(consumer) : '', margin: pct ?? '' },
+      };
+    }),
+    totals: [],
+    fileName: `price-list-${stamp()}`,
   };
 }

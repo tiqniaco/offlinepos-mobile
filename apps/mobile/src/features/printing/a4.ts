@@ -89,17 +89,22 @@ export function buildA4Html(d: ReceiptData, o: A4Options = {}): string {
   const showDisc = tpl.showDiscount && d.lines.some((l) => l.discountMinor > 0);
   const showCode = tpl.showItemCode && d.lines.some((l) => l.code);
   const vat = tpl.showTax && d.taxRatePct != null;
+  // Wholesale invoice to a shop: the consumer price (lines that have one) and, when asked, the shop's margin.
+  const showCons = !!d.wholesale;
+  const showProfit = !!d.wholesale?.profit;
+  const profitOf = (l: { priceMinor: number; consumerMinor?: number | null }) => (l.consumerMinor && l.consumerMinor > l.priceMinor ? l.consumerMinor - l.priceMinor : null);
+  const pctOf = (l: { priceMinor: number; consumerMinor?: number | null }) => (l.priceMinor > 0 && profitOf(l) != null ? Math.round((profitOf(l)! * 100) / l.priceMinor) : null);
   const classic = style === 'classic';
   /** A number (or date) isolated as LTR so the Arabic bidi never reorders its digits / sign. */
   const n = (s: string, cls = '') => `<bdi class="num${cls ? ` ${cls}` : ''}" dir="ltr">${s}</bdi>`;
   const money = (v: number) => `${n(m(v))} <span class="cur">${cur}</span>`;
 
   // Column widths (%): # 5, code 13 (a 13-digit barcode must fit on one line), unit 9, qty 8, price 12, discount 10, total 13 — the name takes the rest.
-  const cols = [`<col style="width:5%"/>`, showCode ? `<col style="width:13%"/>` : '', `<col/>`, `<col style="width:9%"/>`, `<col style="width:8%"/>`, `<col style="width:12%"/>`, showDisc ? `<col style="width:10%"/>` : '', `<col style="width:13%"/>`].join('');
+  const cols = [`<col style="width:5%"/>`, showCode ? `<col style="width:13%"/>` : '', `<col/>`, `<col style="width:9%"/>`, `<col style="width:8%"/>`, `<col style="width:12%"/>`, showCons ? `<col style="width:11%"/>` : '', showProfit ? `<col style="width:12%"/>` : '', showDisc ? `<col style="width:10%"/>` : '', `<col style="width:13%"/>`].join('');
   const rows = d.lines
     .map(
       (l, i) =>
-        `<tr><td class="c idx">${n(String(i + 1))}</td>${showCode ? `<td class="c code">${l.code ? n(esc(l.code), 'code') : ''}</td>` : ''}<td class="name">${esc(l.name)}</td><td class="c">${esc(l.unit)}</td><td class="c">${n(formatQty(l.qtyMilli))}</td><td class="c">${n(m(l.priceMinor))}</td>${showDisc ? `<td class="c">${l.discountMinor ? n(m(l.discountMinor)) : '<span class="dim">—</span>'}</td>` : ''}<td class="c b">${n(m(l.totalMinor))}</td></tr>`,
+        `<tr><td class="c idx">${n(String(i + 1))}</td>${showCode ? `<td class="c code">${l.code ? n(esc(l.code), 'code') : ''}</td>` : ''}<td class="name">${esc(l.name)}</td><td class="c">${esc(l.unit)}</td><td class="c">${n(formatQty(l.qtyMilli))}</td><td class="c">${n(m(l.priceMinor))}</td>${showCons ? `<td class="c">${l.consumerMinor ? n(m(l.consumerMinor)) : '<span class="dim">—</span>'}</td>` : ''}${showProfit ? `<td class="c">${profitOf(l) != null ? `${n(m(profitOf(l)!))}<div class="dim" style="font-size:8pt">${n(`${pctOf(l)}%`)}</div>` : '<span class="dim">—</span>'}</td>` : ''}${showDisc ? `<td class="c">${l.discountMinor ? n(m(l.discountMinor)) : '<span class="dim">—</span>'}</td>` : ''}<td class="c b">${n(m(l.totalMinor))}</td></tr>`,
     )
     .join('');
 
@@ -234,7 +239,7 @@ ${classic ? '' : '<div class="bar"></div>'}
 ${d.voided ? '<div class="void">ملغاة</div>' : ''}
 ${tpl.headerNote ? `<div class="hnote">${esc(tpl.headerNote)}</div>` : ''}
 ${customer}
-<table class="items"><colgroup>${cols}</colgroup><thead><tr><th>#</th>${showCode ? '<th>الكود</th>' : ''}<th class="name">الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th>${showDisc ? '<th>الخصم</th>' : ''}<th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
+<table class="items"><colgroup>${cols}</colgroup><thead><tr><th>#</th>${showCode ? '<th>الكود</th>' : ''}<th class="name">الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th>${showCons ? '<th>سعر الجمهور</th>' : ''}${showProfit ? '<th>ربحك</th>' : ''}${showDisc ? '<th>الخصم</th>' : ''}<th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="bottom"><div class="side">${notes}${qr}</div><div class="sums"><div class="totals">${tot.join('')}</div>${pays.length ? `<div class="pays">${pays.join('')}</div>` : ''}${words}</div></div>
 <div class="sign"><div>${quote ? 'توقيع العميل بالموافقة' : 'توقيع المستلم'}</div><div>الختم والتوقيع</div></div>
 ${tpl.footer ? `<div class="foot">${esc(tpl.footer)}</div>` : ''}

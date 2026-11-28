@@ -62,6 +62,7 @@ export default function ProductForm() {
   const [cost, setCost] = useState<number | null>(params.cost && Number.isFinite(Number(params.cost)) ? Number(params.cost) : null);
   const [retail, setRetail] = useState<number | null>(null);
   const [wholesale, setWholesale] = useState<number | null>(null);
+  const wholesaleMode = useApp((s) => !!s.settings.wholesaleMode);
   const [trackStock, setTrackStock] = useState(true);
   const [trackExpiry, setTrackExpiry] = useState(false);
   const [opening, setOpening] = useState<number | null>(null);
@@ -269,12 +270,16 @@ export default function ProductForm() {
           {canCost ? <MoneyField label={t('productForm.cost')} valueMinor={cost} onValue={setCost} /> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <MoneyField testID="product-retail" label={t('productForm.retail')} valueMinor={retail} onValue={setRetail} editable={!editing || canPrice} />
+              <MoneyField testID="product-retail" label={wholesaleMode ? t('wholesale.consumerPrice') : t('productForm.retail')} valueMinor={retail} onValue={setRetail} editable={!editing || canPrice} />
             </View>
             <View style={{ flex: 1 }}>
               <MoneyField label={t('productForm.wholesale')} valueMinor={wholesale} onValue={setWholesale} editable={!editing || canPrice} placeholder={retail != null ? (retail / 100).toFixed(2) : ''} />
             </View>
           </View>
+          {wholesale != null && retail != null && wholesale > retail ? <Banner tone="warn" text={t('wholesale.aboveConsumer')} /> : null}
+          {wholesaleMode && wholesale != null && retail != null && retail > wholesale && wholesale > 0 ? (
+            <Text variant="caption">{t('wholesale.shopMargin', { pct: Math.round(((retail - wholesale) * 100) / wholesale) })}</Text>
+          ) : null}
           {canCost && margin != null ? (
             <View style={{ alignSelf: 'flex-start', backgroundColor: margin >= 0 ? colors.leaf[50] : colors.rose[50], borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 20, color: margin >= 0 ? colors.leaf[700] : colors.rose[700] }}>{t('productForm.margin', { p: margin })}</Text>

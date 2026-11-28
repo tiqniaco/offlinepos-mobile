@@ -8,7 +8,7 @@ import { appendAudit } from '../audit/audit';
 import { assertCanWrite } from '../licence/guard';
 import { PermissionError } from '../auth/users';
 
-export type SettingKey = keyof BusinessSettings | 'language' | 'palette' | 'appearance' | 'font' | 'textSize' | 'sounds' | 'soundVolume' | 'haptics' | 'notifications' | 'tipsSeen' | 'blockScreenshots' | 'hideSensitive' | 'printer' | 'receipt' | 'cashRoundingMinor' | 'requireShift' | 'reminderDays' | 'reminderTemplate' | 'defaultMarkupBp' | 'priceRoundingMinor' | 'managerApproval' | 'appSwitcherCover';
+export type SettingKey = keyof BusinessSettings | 'language' | 'palette' | 'appearance' | 'font' | 'textSize' | 'sounds' | 'soundVolume' | 'haptics' | 'notifications' | 'tipsSeen' | 'blockScreenshots' | 'hideSensitive' | 'printer' | 'receipt' | 'cashRoundingMinor' | 'requireShift' | 'reminderDays' | 'reminderTemplate' | 'defaultMarkupBp' | 'priceRoundingMinor' | 'managerApproval' | 'appSwitcherCover' | 'wholesaleMode' | 'showRetailerProfit';
 /** palette/appearance are personal display settings (src/ui/theme.ts). */
 export type AppSettings = BusinessSettings & { language: 'ar' | 'en'; palette: 'tiqnia' | 'teal' | 'emerald' | 'sunset' | 'graphite'; appearance: 'light' | 'dark' | 'comfort' | 'system';
   font: 'readex' | 'alexandria' | 'almarai' | 'plex';
@@ -45,6 +45,10 @@ export type AppSettings = BusinessSettings & { language: 'ar' | 'en'; palette: '
   managerApproval: Partial<import('../auth/approval').ApprovalPolicy>;
   /** Cover the app with the logo while it is in the background / app switcher (iOS snapshot). Default on. */
   appSwitcherCover: boolean;
+  /** «أنا ببيع جملة للمحلات»: wholesale invoices print the consumer price; POS shows the retail/wholesale switch. */
+  wholesaleMode: boolean;
+  /** Wholesale invoices also print the buying shop's margin (consumer price − our price). Default off. */
+  showRetailerProfit: boolean;
 };
 
 /** Receipt / invoice template options (SPEC §3 + «شكل الفواتير»). Every field has a good default. */

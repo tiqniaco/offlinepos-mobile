@@ -22,6 +22,7 @@ const m = (v: number) => formatMinor(v);
 
 export type ReportId =
   | 'sales_day'
+  | 'sales_tier'
   | 'sales_product'
   | 'sales_category'
   | 'sales_customer'
@@ -73,7 +74,7 @@ function salesReport(id: ReportId, group: SalesGroup): ReportDef['build'] {
     const rounding = await salesRounding(db, range);
     const profit = roleHas(user.permissions, 'profit.view');
     const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((s, r) => s + f(r), 0);
-    const label = (r: (typeof rows)[number]) => (group === 'day' ? dayText(Number(r.label)) : r.label || (group === 'customer' ? t('pos.walkIn') : '—'));
+    const label = (r: (typeof rows)[number]) => (group === 'day' ? dayText(Number(r.label)) : group === 'tier' ? t(r.label === 'wholesale' ? 'wholesale.wholesale' : 'wholesale.retail') : r.label || (group === 'customer' ? t('pos.walkIn') : '—'));
     return base(id, biz, {
       period: period(range),
       summary: [
@@ -139,6 +140,7 @@ export const REPORTS: ReportDef[] = [
   { id: 'sales_day', group: 'sales', icon: 'calendar', hue: 'primary', perm: 'reports.view', ranged: true, build: salesReport('sales_day', 'day') },
   { id: 'sales_product', group: 'sales', icon: 'box', hue: 'primary', perm: 'reports.view', ranged: true, build: salesReport('sales_product', 'product') },
   { id: 'sales_category', group: 'sales', icon: 'layers', hue: 'sky', perm: 'reports.view', ranged: true, build: salesReport('sales_category', 'category') },
+  { id: 'sales_tier', group: 'sales', icon: 'store', hue: 'primary', perm: 'reports.view', ranged: true, build: salesReport('sales_tier', 'tier') },
   { id: 'sales_customer', group: 'sales', icon: 'users', hue: 'leaf', perm: 'reports.view', ranged: true, build: salesReport('sales_customer', 'customer') },
   { id: 'sales_user', group: 'sales', icon: 'users', hue: 'amber', perm: 'reports.view', feature: 'adv_reports', ranged: true, build: salesReport('sales_user', 'user') },
   {
