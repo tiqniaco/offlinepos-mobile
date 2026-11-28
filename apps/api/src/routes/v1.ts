@@ -35,6 +35,7 @@ import { addSyncRoutes, countCashierPhones } from './sync';
 import { blocks, verifyIntegrity, type IntegrityInput } from '../integrity/verify';
 import { meterBusiness, track } from '../usage/meter';
 import { deleteAccount } from '../account/delete';
+import { resetIdleReviewAccount } from '../account/review';
 
 /** Verify (or just record) device integrity; throws only when policy says so. */
 export async function checkIntegrity(env: Env, input: IntegrityInput | undefined, action: 'signup' | 'activate' | 'checkin', now: number, deviceId?: string) {
@@ -119,6 +120,7 @@ export function v1Routes(deps: Deps = defaultDeps) {
     const b = await body(c, otpRequestSchema);
     const phone = normalizePhone(b.phone);
     if (!phone) throw new ApiError(400, 'invalid_phone', 'only Egyptian and Saudi mobile numbers are supported');
+    await resetIdleReviewAccount(c.env, phone, deps.now());
     const r = await requestOtp(c.env, deps.provider(c.env), { phone, purpose: 'login', ip: clientIp(c), locale: b.locale, now: deps.now() });
     return c.json({ phone, ...r });
   });

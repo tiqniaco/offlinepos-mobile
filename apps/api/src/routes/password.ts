@@ -13,6 +13,8 @@ import { ApiError, body, clientIp } from '../lib/http';
 import { pbkdf2Hex, safeEqual, PBKDF2_ITERATIONS } from '../lib/crypto';
 import { createSession, requireSession } from '../auth/tokens';
 import { bumpCounter } from '../otp/service';
+import { isReviewPassword, resetIdleReviewAccount } from '../account/review';
+import { uuidv7 } from '@daftarak/shared';
 import type { Deps } from './v1';
 
 const FREE_FAILS = 5;
@@ -116,6 +118,7 @@ export function addPasswordRoutes(app: Hono<AppEnv>, deps: Deps, businessesOf: (
     const now = deps.now();
     if ((await bumpCounter(c.env.DB, `check-ip:${clientIp(c)}`, HOUR, now)) > 30) throw new ApiError(429, 'rate_limited', undefined, 600_000);
     if ((await bumpCounter(c.env.DB, `check-phone:${phone}`, HOUR, now)) > 10) throw new ApiError(429, 'rate_limited', undefined, 600_000);
+    await resetIdleReviewAccount(c.env, phone, now);
     const acc = await c.env.DB.prepare(
       `SELECT a.password_hash AS pw, (SELECT COUNT(*) FROM businesses b WHERE b.owner_account_id = a.id) AS shops FROM accounts a WHERE a.phone = ?1`,
     )
@@ -129,6 +132,26 @@ export function addPasswordRoutes(app: Hono<AppEnv>, deps: Deps, businessesOf: (
     const phone = normalizePhone(b.phone);
     if (!phone) throw new ApiError(401, 'invalid_credentials');
     const now = deps.now();
+    // Store reviewers type the review code into the password field: sign them in (no lockout), fresh after idling.
+    if (isReviewPassword(c.env, phone, b.password)) {
+      await resetIdleReviewAccount(c.env, phone, now);
+      const r = await c.env.DB.prepare(
+        `INSERT INTO accounts (id, phone, created_at, last_login_at) VALUES (?1, ?2, ?3, ?3)
+         ON CONFLICT (phone) DO UPDATE SET last_login_at = ?3 RETURNING id, password_hash`,
+      )
+        .bind(uuidv7(now), phone, now)
+        .first<{ id: string; password_hash: string | null }>();
+      const tokens = await createSession(c.env, { accountId: r!.id, device: b.device, ip: clientIp(c), now });
+      // Same as an SMS sign-in (the code is the proof): a short window to set the account password.
+      await c.env.DB.prepare(`UPDATE sessions SET password_reset_until = ?2 WHERE id = ?1`).bind(tokens.sessionId, now + 10 * 60_000).run();
+      return c.json({
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        accessExpiresAt: tokens.accessExpiresAt,
+        account: { id: r!.id, phone, hasPassword: !!r!.password_hash },
+        businesses: await businessesOf(c.env, r!.id),
+      });
+    }
     if ((await bumpCounter(c.env.DB, `pw-ip:${clientIp(c)}`, HOUR, now)) > PASSWORD_PER_IP_HOUR) throw new ApiError(429, 'rate_limited', 'too many attempts from this network');
     if ((await bumpCounter(c.env.DB, `pw-phone:${phone}`, HOUR, now)) > PASSWORD_PER_PHONE_HOUR) throw new ApiError(429, 'rate_limited', 'too many attempts for this number');
     const acc = await claimAttempt(c.env, { phone }, now);

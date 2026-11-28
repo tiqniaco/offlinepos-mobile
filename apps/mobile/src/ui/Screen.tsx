@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Platform, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import * as Device from 'expo-device';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { Pressable } from './Press';
 import { fonts } from './fonts';
@@ -116,9 +117,7 @@ export function Screen({
         <View className={`flex-1 px-4 ${className}`}>{children}</View>
       )}
       {footer ? (
-        <KeyboardStickyView>
-          <Footer>{footer}</Footer>
-        </KeyboardStickyView>
+        <StickyFooter>{footer}</StickyFooter>
       ) : null}
     </SafeAreaView>
   );
@@ -169,9 +168,7 @@ export function OnboardingScreen({
           <View className="gap-4 px-5 pt-2">{children}</View>
         </KeyboardAwareScrollView>
         {footer ? (
-          <KeyboardStickyView>
-            <Footer>{footer}</Footer>
-          </KeyboardStickyView>
+          <StickyFooter>{footer}</StickyFooter>
         ) : null}
     </View>
   );
@@ -183,5 +180,20 @@ export function SectionTitle({ children, action }: { children: string; action?: 
       <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 22, color: colors.ink.soft }}>{children}</Text>
       {action}
     </View>
+  );
+}
+
+/**
+ * iPhone app on an iPad (compatibility mode): the keyboard frame is reported in the iPad's coordinates and is not
+ * always reset when it closes, so a keyboard-following footer can float over the form. There the footer stays put.
+ */
+const KEYBOARD_STICKY = !(Platform.OS === 'ios' && (Device.modelId ?? Device.modelName ?? '').startsWith('iPad'));
+
+function StickyFooter({ children }: { children: React.ReactNode }) {
+  if (!KEYBOARD_STICKY) return <Footer>{children}</Footer>;
+  return (
+    <KeyboardStickyView>
+      <Footer>{children}</Footer>
+    </KeyboardStickyView>
   );
 }
