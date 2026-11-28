@@ -62,6 +62,8 @@ export interface ReceiptTemplate {
   /** Preview / default thermal paper (the configured printer's own width wins when printing). */
   thermalSize?: 58 | 80;
   a4Style?: 'classic' | 'modern';
+  /** A4 / report PDFs: full colour, or black & white for mono printers (no fills, borders and bold instead). */
+  pdfInk?: 'color' | 'bw';
   /** Brand accent for A4 (#RRGGBB); null = the app's current theme colour. */
   brandColor?: string | null;
   showCashier?: boolean;
@@ -81,6 +83,7 @@ export const DEFAULT_RECEIPT: Required<ReceiptTemplate> = {
   showBalance: true,
   thermalSize: 80,
   a4Style: 'modern',
+  pdfInk: 'color',
   brandColor: null,
   showCashier: true,
   showItemCode: false,

@@ -70,14 +70,15 @@ export default function Templates() {
     if (qrAvailable && kind === 'INVOICE') d.qr = zatcaTlvBase64({ sellerName: d.businessName, vatNumber: d.vatNumber ?? '300000000000003', timestamp: zatcaTimestamp(d.date), totalWithVatMinor: d.totalMinor, vatMinor: d.taxMinor });
     return d;
   }, [kind, tpl, shop, s.vatRegistered, s.vatRateBp, qrAvailable, user.name]);
-  const brand = safeColor(tpl.brandColor ?? colors.primary['600']);
+  const bw = tpl.pdfInk === 'bw';
+  const brand = bw ? '#101828' : safeColor(tpl.brandColor ?? colors.primary['600']);
   // Live A4: the real HTML in a WebView, re-rendered on every (unsaved) change; the font is embedded once.
   const [fontCss, setFontCss] = useState('');
   const [longPreview, setLongPreview] = useState(false);
   useEffect(() => {
     void embeddedFontCss().then(setFontCss, () => setFontCss(''));
   }, []);
-  const a4Opts = useMemo(() => ({ style: tpl.a4Style, brand, methodLabel: (m: string) => t(`pay.methods.${m}`) }), [tpl.a4Style, brand, t]);
+  const a4Opts = useMemo(() => ({ style: tpl.a4Style, ink: tpl.pdfInk, brand, methodLabel: (m: string) => t(`pay.methods.${m}`) }), [tpl.a4Style, tpl.pdfInk, brand, t]);
 
   const save = async () => {
     if (saving) return;
@@ -161,6 +162,13 @@ export default function Templates() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Choice compact title={t('templates.modern')} hint={t('templates.modernHint')} selected={tpl.a4Style === 'modern'} onPress={() => set('a4Style', 'modern')} />
             <Choice compact title={t('templates.classic')} hint={t('templates.classicHint')} selected={tpl.a4Style === 'classic'} onPress={() => set('a4Style', 'classic')} />
+          </View>
+
+          {/* Printer ink: also used by the report / list PDFs. */}
+          <SectionTitle>{t('templates.pdfInk')}</SectionTitle>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Choice compact title={t('templates.inkColor')} hint={t('templates.inkColorHint')} selected={!bw} onPress={() => set('pdfInk', 'color')} />
+            <Choice compact title={t('templates.inkBw')} hint={t('templates.inkBwHint')} selected={bw} onPress={() => set('pdfInk', 'bw')} />
           </View>
 
           <SectionTitle>{t('templates.brand')}</SectionTitle>

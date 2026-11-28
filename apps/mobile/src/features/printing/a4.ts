@@ -7,6 +7,7 @@ import { formatMinor, formatQty, lineAmount } from '@daftarak/shared';
 import type { ReceiptData } from './receiptData';
 import { amountInWordsAr } from './tafqeet';
 import { qrSvg } from './qr';
+import { PAGE_MARGIN_CSS } from './pageMargins';
 
 export const esc = (s: string | null | undefined) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -69,6 +70,18 @@ export interface A4Options {
   methodLabel?: (method: string) => string;
   /** Override the template style (settings preview). */
   style?: 'classic' | 'modern';
+  /** Override the ink (settings preview): colour, or black & white. */
+  ink?: 'color' | 'bw';
+}
+
+/**
+ * Black & white print: no background fills at all (mono laser / inkjet print them as grey blocks or skip them), the
+ * brand colour becomes ink, and the structure is carried by borders and bold type instead.
+ */
+export function bwOverrideCss(): string {
+  return `*{background:transparent!important;background-color:transparent!important;box-shadow:none!important}
+body{color:#000}
+.cur,.lbl,.dim,.sub,.cmeta,.pays,.note,.foot,.brandline,.idx{color:#333!important}`;
 }
 
 /** The document heading the owner expects for each kind. */
@@ -79,7 +92,8 @@ export function a4Title(d: ReceiptData): string {
 export function buildA4Html(d: ReceiptData, o: A4Options = {}): string {
   const tpl = d.template;
   const style = o.style ?? tpl.a4Style ?? 'modern';
-  const brand = hex6(safeColor(o.brand ?? tpl.brandColor ?? undefined));
+  const bw = (o.ink ?? tpl.pdfInk ?? 'color') === 'bw';
+  const brand = bw ? '#101828' : hex6(safeColor(o.brand ?? tpl.brandColor ?? undefined));
   const m = (v: number) => formatMinor(v);
   const cur = d.currency === 'SAR' ? 'ر.س' : 'ج.م';
   const quote = d.kind === 'QUOTATION';
@@ -154,16 +168,16 @@ export function buildA4Html(d: ReceiptData, o: A4Options = {}): string {
   const mute = '#475467';
   const line = classic ? '#344054' : '#E4E7EC';
   const css = `${o.fontCss ?? ''}
-@page{size:A4;margin:14mm 12mm 16mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:${ff};font-size:8pt;color:#667085}}
+@page{size:A4;margin:${PAGE_MARGIN_CSS};@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:${ff};font-size:8pt;color:#667085}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{margin:0;padding:0;background:#fff}
-body{font-family:${ff};color:${ink};font-size:10.5pt;line-height:1.6;font-feature-settings:"tnum" 1,"lnum" 1}
-.doc-page{width:100%;max-width:186mm;margin:0 auto}
+body{font-family:${ff};color:${ink};font-size:10.5pt;line-height:1.65;font-feature-settings:"tnum" 1,"lnum" 1}
+.doc-page{width:100%;margin:0 auto}
 .num{font-variant-numeric:tabular-nums lining-nums;unicode-bidi:isolate;direction:ltr;white-space:nowrap}
 .b{font-weight:700}.c{text-align:center}.dim{color:#98A2B3}.cur{font-size:.85em;color:${mute};font-weight:400}
 .lbl{display:block;font-size:8.5pt;color:#667085;font-weight:400;margin-bottom:2px;letter-spacing:0}
 /* header: shop (right) · document (left), both aligned to the top */
-.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:12px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:16px}
 .shop{display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0}
 .logo{width:64px;height:64px;object-fit:contain;flex:none}
 .shop h1{margin:0 0 4px;font-size:16pt;line-height:1.35;font-weight:700}
@@ -173,10 +187,10 @@ body{font-family:${ff};color:${ink};font-size:10.5pt;line-height:1.6;font-featur
 .docbox table{width:100%;border-collapse:collapse;font-size:9pt}
 .docbox th{font-weight:400;color:#667085;text-align:right;padding:2px 0;white-space:nowrap}
 .docbox td{text-align:left;padding:2px 0;color:${ink}}
-.hnote{margin:0 0 12px;padding:8px 12px;text-align:center;font-weight:700;font-size:10pt}
+.hnote{margin:0 0 18px;padding:10px 14px;text-align:center;font-weight:700;font-size:10pt}
 .void{color:#B42318;font-size:16pt;font-weight:700;border:2px solid #B42318;display:inline-block;padding:2px 14px;border-radius:6px;transform:rotate(-4deg);margin:0 0 12px}
-.box{padding:10px 12px}
-.cust{margin:0 0 16px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 24px}
+.box{padding:12px 16px}
+.cust{margin:0 0 20px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 24px}
 .cust .lbl{flex-basis:100%;margin:0}
 .cname{font-size:12pt;font-weight:700;line-height:1.4}
 .cmeta{display:flex;gap:4px 24px;flex-wrap:wrap;font-size:9.5pt;color:${mute}}.cmeta b{color:${ink}}
@@ -184,42 +198,42 @@ body{font-family:${ff};color:${ink};font-size:10.5pt;line-height:1.6;font-featur
 table.items{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}
 table.items thead{display:table-header-group}
 table.items tr{page-break-inside:avoid;break-inside:avoid}
-table.items th{font-weight:700;font-size:9pt;padding:9px 6px;text-align:center;line-height:1.35;vertical-align:middle}
+table.items th{font-weight:700;font-size:9pt;padding:10px 8px;text-align:center;line-height:1.35;vertical-align:middle}
 table.items th.name{text-align:right}
-table.items td{padding:7px 6px;vertical-align:top;line-height:1.5}
+table.items td{padding:9px 8px;vertical-align:top;line-height:1.5}
 table.items td.name{text-align:right;overflow-wrap:anywhere;word-break:normal}
 table.items td.code{font-size:8pt;color:${mute};padding-left:3px;padding-right:3px}table.items .num.code{white-space:normal;overflow-wrap:anywhere}
 table.items td.idx{color:#667085}
 /* bottom: notes/QR (right) · totals + words (left) */
-.bottom{display:flex;gap:16px;margin-top:16px;align-items:flex-start;page-break-inside:avoid;break-inside:avoid}
-.side{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.bottom{display:flex;gap:20px;margin-top:20px;align-items:flex-start;page-break-inside:avoid;break-inside:avoid}
+.side{flex:1;display:flex;flex-direction:column;gap:14px;min-width:0}
 .sums{width:46%;flex:none;display:flex;flex-direction:column;gap:12px}
 .totals{font-size:10.5pt}
-.r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 12px}
+.r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 14px}
 .totals .r+.r{border-top:1px solid ${line}}
-.grand{font-weight:700;padding:10px 12px;align-items:center}.glbl{font-size:12pt;white-space:nowrap}.gval{font-size:15pt;white-space:nowrap}.grand .cur{color:inherit;font-weight:700}
-.pays{font-size:9.5pt;color:#344054}.pays .r{padding:4px 12px}
+.grand{font-weight:700;padding:12px 14px;align-items:center}.glbl{font-size:12pt;white-space:nowrap}.gval{font-size:15pt;white-space:nowrap}.grand .cur{color:inherit;font-weight:700}
+.pays{font-size:9.5pt;color:#344054}.pays .r{padding:5px 14px}
 .due{color:#B42318;font-weight:700}
-.words{padding:10px 12px;font-weight:700;font-size:10pt;line-height:1.7}
-.note{padding:10px 12px;white-space:pre-wrap;color:#344054;font-size:9.5pt}
+.words{padding:12px 14px;font-weight:700;font-size:10pt;line-height:1.7}
+.note{padding:12px 14px;white-space:pre-wrap;color:#344054;font-size:9.5pt}
 .qr{width:96px}.qr svg{width:96px;height:96px;display:block}
-.sign{display:flex;gap:48px;margin-top:40px;page-break-inside:avoid;break-inside:avoid}
+.sign{display:flex;gap:56px;margin-top:26px;page-break-inside:avoid;break-inside:avoid}
 .sign div{flex:1;text-align:center;font-size:9.5pt;color:${mute}}
-.sign div::after{content:"";display:block;margin-top:40px;border-top:1px ${classic ? 'solid #344054' : 'dashed #98A2B3'}}
-.foot{margin-top:24px;text-align:center;color:${mute};font-size:9pt;line-height:1.6;page-break-inside:avoid}
+.sign div::after{content:"";display:block;margin-top:34px;border-top:1px ${classic ? 'solid #344054' : 'dashed #98A2B3'}}
+.foot{margin-top:14px;text-align:center;color:${mute};font-size:9pt;line-height:1.6;page-break-inside:avoid}
 .brandline{margin-top:4px;text-align:center;color:#98A2B3;font-size:7.5pt}
 ${
   classic
-    ? `.head{border-bottom:2.5px double ${ink};margin-bottom:16px}
+    ? `.head{border-bottom:2.5px double ${ink};margin-bottom:20px}
 .docbox{border:1px solid ${ink};padding:8px 12px 10px}.docbox h2{text-align:center;border-bottom:1px solid ${ink};padding-bottom:6px;font-size:18pt}
 .hnote{border:1px solid ${ink}}.box{border:1px solid ${ink}}
 table.items th{background:#F2F4F7;color:${ink};border:1px solid ${ink}}
 table.items td{border:1px solid #344054}
 .totals,.pays{border:1px solid ${ink}}.grand{border-top:1.5px solid ${ink}!important;background:#F2F4F7}
 .words,.note{border:1px solid ${ink}}`
-    : `.bar{height:5px;background:${brand};border-radius:3px;margin:0 0 16px}
+    : `.bar{height:5px;background:${brand};border-radius:3px;margin:0 0 20px}
 .shop h1{color:${ink}}.docbox h2{color:${brand}}
-.head{border-bottom:1px solid #E4E7EC;margin-bottom:16px}
+.head{border-bottom:1px solid #E4E7EC;margin-bottom:20px}
 .hnote{background:${brand}12;color:${brand};border-radius:8px}
 .box{background:#F8F9FC;border-radius:8px;border:1px solid #EAECF0}.cust .lbl{color:${brand}}
 table.items th{background:${brand}14;color:${ink};border-bottom:1.5px solid ${brand}}
@@ -230,6 +244,19 @@ table.items tbody tr:nth-child(even) td{background:#FAFBFC}
 .pays{border:1px solid #EAECF0;border-radius:8px}.pays .r+.r{border-top:1px solid #F2F4F7}
 .words{background:${brand}0D;border-radius:8px;border:1px solid ${brand}33}
 .note{background:#F8F9FC;border-radius:8px}`
+}
+${
+  bw
+    ? `${bwOverrideCss()}
+.bar{height:0;border-top:2px solid #000;border-radius:0}
+.docbox h2{color:#000}
+table.items th{border-top:1.5px solid #000;border-bottom:1.5px solid #000}
+table.items td{border-bottom:1px solid #999}
+.box,.totals,.pays,.words,.note,.hnote{border:1px solid #666}
+.grand{color:#000!important;border-top:2px solid #000!important}.grand .cur{color:#000!important}
+.due{color:#000;text-decoration:underline}
+.void{color:#000;border-color:#000}`
+    : ''
 }`;
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(d.title)} ${esc(d.number)}</title><style>${css}</style></head><body><div class="doc-page">

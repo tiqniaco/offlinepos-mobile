@@ -12,6 +12,8 @@ import { currentPrinter } from '../printing/printerConfig';
 import { sendToPrinter } from '../printing/actions';
 import { PrintError } from '../printing/types';
 import { reportHtml } from './reportHtml';
+import { useApp } from '../../state/app';
+import { resolveTemplate } from '../../domain/settings/settings';
 import { reportText, type ReportDoc } from './report';
 import { openWhatsApp, shareFile } from './whatsapp';
 
@@ -31,7 +33,7 @@ export async function exportReport(d: ReportDoc, kind: ExportKind, mobile?: stri
       return true;
     }
     if (kind === 'pdf') {
-      const { uri } = await Print.printToFileAsync({ html: await reportHtml(d), base64: false, ...a4PageOptions() });
+      const { uri } = await Print.printToFileAsync({ html: await reportHtml(d, resolveTemplate(useApp.getState().settings.receipt).pdfInk), base64: false, ...a4PageOptions() });
       const f = new File(uri);
       const named = new File(Paths.cache, `${d.fileName}.pdf`);
       if (named.exists) named.delete();

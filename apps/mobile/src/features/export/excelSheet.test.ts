@@ -43,4 +43,12 @@ describe('formatted exports', () => {
     expect(html).toContain('<td class="idx">10</td>');
     if (process.env.OUT) writeFileSync(`${process.env.OUT}/rep.html`, html);
   });
+
+  it('PDF HTML in black & white: no fills, black ink, page margins', () => {
+    const html = buildReportHtml(doc(), { brand: '#1A56DB', fontCss: '', ink: 'bw' });
+    expect(html).toContain('background:transparent!important');
+    expect(html).not.toContain('#1A56DB');
+    expect(html).toContain('@page{size:A4;margin:15mm 15mm 17mm 15mm');
+    if (process.env.OUT) writeFileSync(`${process.env.OUT}/rep-bw.html`, html);
+  });
 });

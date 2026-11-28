@@ -5,7 +5,8 @@
  */
 import colors from '../../ui/colors';
 import { embeddedFontCss, esc } from '../printing/pdf';
-import { A4_FONT } from '../printing/a4';
+import { A4_FONT, bwOverrideCss } from '../printing/a4';
+import { PAGE_MARGIN_CSS } from '../printing/pageMargins';
 import type { ReportDoc } from './report';
 
 /** «29/11/2026 · 00:13» with Latin digits (the Arabic locale would print ٢٠٢٦/١١/٢٩). */
@@ -15,8 +16,9 @@ function dateLabel(ms: number): string {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-export function buildReportHtml(d: ReportDoc, o: { brand: string; fontCss: string }): string {
-  const brand = o.brand;
+export function buildReportHtml(d: ReportDoc, o: { brand: string; fontCss: string; ink?: 'color' | 'bw' }): string {
+  const bw = o.ink === 'bw';
+  const brand = bw ? '#101828' : o.brand;
   const ff = `'${A4_FONT}','Segoe UI',Tahoma,sans-serif`;
   const n = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
   const cols = d.columns;
@@ -41,39 +43,55 @@ export function buildReportHtml(d: ReportDoc, o: { brand: string; fontCss: strin
     .join('');
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/>
 <style>${o.fontCss}
-@page{size:A4;margin:14mm 12mm 16mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:${ff};font-size:8pt;color:#667085}}
+@page{size:A4;margin:${PAGE_MARGIN_CSS};@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:${ff};font-size:8pt;color:#667085}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{margin:0;padding:0;background:#fff}
-body{font-family:${ff};color:#101828;font-size:10pt;line-height:1.55;font-feature-settings:"tnum" 1,"lnum" 1}
+body{font-family:${ff};color:#101828;font-size:10pt;line-height:1.65;font-feature-settings:"tnum" 1,"lnum" 1}
 bdi{unicode-bidi:isolate}
-.strip{height:5px;background:${brand};border-radius:3px;margin-bottom:14px}
-.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:12px;border-bottom:1px solid #EAECF0}
+.strip{height:5px;background:${brand};border-radius:3px;margin-bottom:20px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:16px;border-bottom:1px solid #EAECF0}
 .biz h1{margin:0;font-size:17pt;line-height:1.3;color:#101828}.biz div{color:#475467;font-size:9.5pt}
 .doc{text-align:left;min-width:38%}.doc h2{margin:0;font-size:15pt;color:${brand};line-height:1.3}.doc div{color:#475467;font-size:9.5pt}
-.info{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0 0;padding:9px 12px;background:#F8F9FC;border:1px solid #EAECF0;border-radius:10px;font-size:9.5pt;color:#475467}.info b{color:#101828}
-.sum{display:flex;gap:10px;margin:12px 0 4px}
-.card{flex:1;padding:10px 12px;border:1px solid #DCE6FB;background:#F2F6FE;border-radius:10px}
+.info{display:flex;flex-wrap:wrap;gap:6px 24px;margin:18px 0 0;padding:12px 16px;background:#F8F9FC;border:1px solid #EAECF0;border-radius:10px;font-size:9.5pt;color:#475467}.info b{color:#101828}
+.sum{display:flex;gap:12px;margin:18px 0 6px}
+.card{flex:1;padding:12px 16px;border:1px solid #DCE6FB;background:#F2F6FE;border-radius:10px}
 .card span{display:block;color:#475467;font-size:8.8pt}.card b{display:block;font-size:13.5pt;line-height:1.4;color:#101828}
 .card.strong{background:${brand};border-color:${brand}}.card.strong span,.card.strong b{color:#fff}
-table{width:100%;border-collapse:separate;border-spacing:0;margin-top:12px;border:1px solid #EAECF0;border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;margin-top:18px;border:1px solid #EAECF0;border-radius:10px;overflow:hidden}
 thead{display:table-header-group}
-th{background:#EEF3FF;color:#101828;font-weight:700;font-size:9pt;padding:8px 8px;text-align:right;border-bottom:2px solid ${brand};white-space:nowrap}
-td{padding:7px 8px;border-bottom:1px solid #EEF0F3;vertical-align:top}
+th{background:#EEF3FF;color:#101828;font-weight:700;font-size:9pt;padding:10px 10px;text-align:right;border-bottom:2px solid ${brand};white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #EEF0F3;vertical-align:top}
+tr{page-break-inside:avoid;break-inside:avoid}
 tr.z td{background:#F8FAFD}
 tr:last-child td{border-bottom:0}
 .n{text-align:left;white-space:nowrap}
 td.n{font-weight:600}
 td.first{font-weight:600}
-.idx{width:28px;text-align:center;color:#98A2B3;font-size:8.5pt}
+.idx{width:32px;text-align:center;color:#98A2B3;font-size:8.5pt}
 tr.sub td{color:#475467;font-size:9pt;padding-top:0}
 tr.muted td{color:#98A2B3;text-decoration:line-through}
-.tot{margin:14px 0 0 0;margin-right:auto;width:48%;border:1px solid #EAECF0;border-radius:10px;overflow:hidden;page-break-inside:avoid}
-.tr{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #EEF0F3}
+.tot{margin:20px 0 0 0;margin-right:auto;width:48%;border:1px solid #EAECF0;border-radius:10px;overflow:hidden;page-break-inside:avoid}
+.tr{display:flex;justify-content:space-between;padding:9px 16px;border-bottom:1px solid #EEF0F3}
 .tr:last-child{border-bottom:0}
 .tr.strong{background:${brand};color:#fff;font-weight:700;font-size:12pt}
 .void{color:#B42318;font-size:16pt;font-weight:700;border:2px solid #B42318;display:inline-block;padding:2px 14px;border-radius:6px;transform:rotate(-4deg);margin:10px 0 0}
-.note{margin-top:12px;padding:9px 12px;background:#F8F9FC;border-radius:10px;color:#344054;white-space:pre-wrap}
-.foot{margin-top:20px;text-align:center;color:#98A2B3;font-size:8pt}
+.note{margin-top:18px;padding:12px 16px;background:#F8F9FC;border-radius:10px;color:#344054;white-space:pre-wrap}
+.foot{margin-top:28px;text-align:center;color:#98A2B3;font-size:8pt}
+${
+  bw
+    ? `${bwOverrideCss()}
+.strip{height:0;border-top:2px solid #000;border-radius:0}
+.doc h2{color:#000}
+.info,.card,.note{border:1px solid #666}
+.card.strong{border:2px solid #000}.card.strong span,.card.strong b{color:#000}
+table{border:1px solid #666}
+th{border-bottom:1.5px solid #000}
+td{border-bottom:1px solid #999}
+.tot{border:1px solid #666}
+.tr.strong{color:#000;border-top:2px solid #000}
+.void{color:#000;border-color:#000}`
+    : ''
+}
 </style></head><body>
 <div class="strip"></div>
 <div class="head">
@@ -90,6 +108,6 @@ ${d.note ? `<div class="note">${esc(d.note)}</div>` : ''}
 </body></html>`;
 }
 
-export async function reportHtml(d: ReportDoc): Promise<string> {
-  return buildReportHtml(d, { brand: colors.primary['600'], fontCss: await embeddedFontCss() });
+export async function reportHtml(d: ReportDoc, ink: 'color' | 'bw' = 'color'): Promise<string> {
+  return buildReportHtml(d, { brand: colors.primary['600'], fontCss: await embeddedFontCss(), ink });
 }

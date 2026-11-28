@@ -64,14 +64,27 @@ describe('A4 HTML builder', () => {
 
   it('prints on A4 with real margins, a content wrapper, repeated header rows and unsplit rows', () => {
     const html = buildA4Html(sampleReceiptData('INVOICE', DEFAULT_RECEIPT, shop));
-    expect(html).toContain('@page{size:A4;margin:14mm 12mm 16mm');
+    expect(html).toContain('@page{size:A4;margin:15mm 15mm 17mm 15mm');
     expect(html).toContain('class="doc-page"');
     expect(html).toContain('صفحة " counter(page) " من " counter(pages)');
     expect(html).toContain('thead{display:table-header-group}');
     expect(html).toContain('break-inside:avoid');
     expect(html).toContain('print-color-adjust:exact');
     expect(html).toContain('<colgroup>');
-    expect(html).toMatch(/font-size:10\.5pt;line-height:1\.6/);
+    expect(html).toMatch(/font-size:10\.5pt;line-height:1\.65/);
+  });
+
+  it('black & white: the brand colour becomes ink and every fill is removed', () => {
+    const d = sampleReceiptData('INVOICE', { ...DEFAULT_RECEIPT, brandColor: '#0E9F6E', pdfInk: 'bw' }, shop);
+    const html = buildA4Html(d);
+    expect(html).not.toContain('#0E9F6E');
+    expect(html).toContain('background:transparent!important');
+    expect(buildA4Html(d, { ink: 'color' })).toContain('#0E9F6E');
+    if (process.env.OUT) {
+      require('node:fs').writeFileSync(`${process.env.OUT}/inv-bw.html`, html);
+      require('node:fs').writeFileSync(`${process.env.OUT}/inv.html`, buildA4Html(d, { ink: 'color' }));
+      require('node:fs').writeFileSync(`${process.env.OUT}/inv-classic-bw.html`, buildA4Html(d, { style: 'classic' }));
+    }
   });
 
   it('embeds the font only when one is provided', () => {
