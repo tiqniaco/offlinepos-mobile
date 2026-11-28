@@ -1657,11 +1657,12 @@
     "backupBody": "Open Kashiro and back up so your data stays safe."
   },
   "tips": {
-    "ok": "Got it",
-    "home": "Quick actions take you anywhere in one tap. The search button finds any product, customer or invoice.",
-    "pos": "Scan with the camera or a scanner — scanning the same item again adds one. Tap an item to change quantity or discount.",
-    "parties": "Tap a customer to collect money, send a statement or a WhatsApp reminder.",
-    "reports": "Every report has a date filter and can be shared as PDF, Excel, WhatsApp or printed."
+    "ok": "Got it, hide",
+    "home": "The shortcuts below take you anywhere in one tap.\nThe search button at the top finds any product, customer or invoice.",
+    "pos": "Scan the product barcode with the camera or a scanner.\nScanning the same product again adds one more.\nTap any item in the invoice to change the quantity or give a discount.",
+    "parties": "Tap a customer to collect a payment.\nOr send them a statement or a WhatsApp reminder.",
+    "reports": "Pick the period of any report.\nThen send it as PDF, Excel or WhatsApp, or print it.",
+    "title": "Quick tip"
   },
   "inbox": {
     "title": "Messages from Kashiro",

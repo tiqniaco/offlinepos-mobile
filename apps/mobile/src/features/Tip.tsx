@@ -24,10 +24,24 @@ export function Tip({ id }: { id: string }) {
   };
   return (
     <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 14, backgroundColor: colors.sky[50], borderWidth: 1, borderColor: colors.sky[100] }}>
-        <Icon name="info" size={20} color={colors.sky[700]} />
-        <Text style={{ flex: 1, color: colors.sky[700], fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 20 }}>{t(`tips.${id}`)}</Text>
-        <Pressable testID={`tip-${id}`} hitSlop={10} onPress={dismiss}>
+      <View style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: colors.sky[50], borderWidth: 1, borderColor: colors.sky[100] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name="info" size={20} color={colors.sky[700]} />
+          <Text style={{ flex: 1, color: colors.sky[700], fontFamily: fonts.bold, fontSize: 14, lineHeight: 21 }}>{t('tips.title')}</Text>
+          <Pressable testID={`tip-x-${id}`} hitSlop={12} onPress={dismiss} accessibilityLabel={t('tips.ok')}>
+            <Icon name="minus" size={18} color={colors.sky[700]} />
+          </Pressable>
+        </View>
+        {/* One short line per point («\n» in the text) instead of one long sentence. */}
+        {t(`tips.${id}`)
+          .split('\n')
+          .map((line, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
+              <Text style={{ color: colors.sky[700], fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 20 }}>•</Text>
+              <Text style={{ flex: 1, color: colors.sky[700], fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 20 }}>{line}</Text>
+            </View>
+          ))}
+        <Pressable testID={`tip-${id}`} onPress={dismiss} style={({ pressed }) => ({ alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 99, backgroundColor: colors.sky[100], opacity: pressed ? 0.8 : 1 })}>
           <Text style={{ color: colors.sky[700], fontFamily: fonts.bold, fontSize: 13, lineHeight: 20 }}>{t('tips.ok')}</Text>
         </Pressable>
       </View>
