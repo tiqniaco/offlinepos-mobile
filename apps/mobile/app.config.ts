@@ -25,6 +25,8 @@ const config: ExpoConfig = {
       NSCameraUsageDescription: 'لقراءة الباركود وتصوير المنتجات',
       NSBluetoothAlwaysUsageDescription: 'للطباعة على طابعة الفواتير بالبلوتوث',
       CFBundleAllowMixedLocalizations: true,
+      // Only standard encryption (HTTPS, the encrypted database): exempt, so TestFlight builds need no compliance answer.
+      ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
