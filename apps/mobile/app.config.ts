@@ -6,7 +6,7 @@ const config: ExpoConfig = {
   name: 'كاشيرو',
   slug: 'daftarak',
   scheme: 'daftarak',
-  version: process.env.APP_VERSION || '1.0.0',
+  version: process.env.APP_VERSION || '1.0.1',
   // OTA updates only within the same app version (native changes always need a store build).
   runtimeVersion: { policy: 'appVersion' },
   updates: process.env.EAS_PROJECT_ID ? { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` } : undefined,
