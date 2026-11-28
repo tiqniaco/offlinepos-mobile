@@ -1,4 +1,5 @@
 /** Export a ReportDoc: A4 PDF, Excel, thermal print, WhatsApp text. Used by every report screen. */
+import { a4PageOptions } from '../printing/pageOptions';
 import * as Print from 'expo-print';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
@@ -28,7 +29,7 @@ export async function exportReport(d: ReportDoc, kind: ExportKind, mobile?: stri
       return true;
     }
     if (kind === 'pdf') {
-      const { uri } = await Print.printToFileAsync({ html: await reportHtml(d), base64: false });
+      const { uri } = await Print.printToFileAsync({ html: await reportHtml(d), base64: false, ...a4PageOptions() });
       const f = new File(uri);
       const named = new File(Paths.cache, `${d.fileName}.pdf`);
       if (named.exists) named.delete();

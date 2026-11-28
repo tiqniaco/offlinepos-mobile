@@ -2,6 +2,7 @@
  * Print / share actions used by the screens. Printing never blocks or undoes a sale: it runs after the
  * sale is committed, and any failure shows a toast with a one-tap "reprint" (SPEC §3).
  */
+import { a4PageOptions } from './pageOptions';
 import { Alert, Platform } from 'react-native';
 import { router } from 'expo-router';
 import i18n from 'i18next';
@@ -65,7 +66,7 @@ export async function autoPrintIfEnabled(docId: string) {
 /** Render the A4 PDF into the app cache and rename it to a readable name («فاتورة INV-000245 - المحل.pdf»). */
 async function makePdf(docId: string): Promise<{ data: ReceiptData; file: File; name: string }> {
   const data = await buildReceiptData(docId);
-  const { uri } = await Print.printToFileAsync({ html: await receiptHtml(data), base64: false });
+  const { uri } = await Print.printToFileAsync({ html: await receiptHtml(data), base64: false, ...a4PageOptions() });
   const name = pdfFileName(data.title, data.number, data.businessName);
   const tmp = new File(uri);
   try {
@@ -152,7 +153,7 @@ export async function printA4(docId: string): Promise<void> {
   try {
     const data = await buildReceiptData(docId);
     const html = await receiptHtml(data);
-    await withLockHold(() => Print.printAsync({ html }));
+    await withLockHold(() => Print.printAsync({ html, ...a4PageOptions() }));
   } catch (e) {
     // Closing the print dialog is not an error.
     if (!/cancel/i.test(String((e as Error)?.message ?? ''))) toast(t('errors.unknown'), 'error');
@@ -162,7 +163,7 @@ export async function printA4(docId: string): Promise<void> {
 /** Preview any A4 HTML (settings «شكل الفواتير») in the system print preview. */
 export async function previewHtml(html: string): Promise<void> {
   try {
-    await withLockHold(() => Print.printAsync({ html }));
+    await withLockHold(() => Print.printAsync({ html, ...a4PageOptions() }));
   } catch (e) {
     if (!/cancel/i.test(String((e as Error)?.message ?? ''))) toast(t('errors.unknown'), 'error');
   }

@@ -13,7 +13,7 @@ import { useCart } from '../../state/cart';
 import { useScanner } from '../../state/scanner';
 import { toast } from '../../state/toast';
 import { useApp } from '../../state/app';
-import { Segmented } from '../../features/common/Segmented';
+import { TierSwitch } from '../../features/sales/TierSwitch';
 import { findByBarcode, listProducts } from '../../domain/inventory/products';
 import { cartLineFor, listDrafts, parkSale, priceDraft, saveQuotation, type PricedDraft } from '../../domain/sales/sales';
 import { getCustomer, partyBalance } from '../../domain/parties/customers';
@@ -214,14 +214,13 @@ export default function Sell() {
         tip={
           <>
             {wholesaleMode ? (
-              <Segmented
+              <TierSwitch
                 value={cart.priceTier}
                 onChange={(v) => {
                   if (v === cart.priceTier) return;
                   cart.setCustomer(cart.customerId, cart.customerName, v);
                   void retier(v);
                 }}
-                options={[{ value: 'retail', label: t('wholesale.retail') }, { value: 'wholesale', label: t('wholesale.wholesale') }]}
               />
             ) : null}
             {priceErr ? <Banner tone="danger" text={priceErr} /> : null}

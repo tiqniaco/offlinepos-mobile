@@ -2430,6 +2430,7 @@
     "shopMargin": "المحل هيكسب {{pct}}% لو باع بسعر الجمهور.",
     "priceListTitle": "قايمة أسعار الجملة",
     "priceListPdf": "قايمة أسعار الجملة PDF",
-    "priceListExcel": "قايمة أسعار الجملة إكسيل"
+    "priceListExcel": "قايمة أسعار الجملة إكسيل",
+    "saleType": "نوع البيع"
   }
 }

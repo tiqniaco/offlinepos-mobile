@@ -2430,6 +2430,7 @@
     "shopMargin": "The shop earns {{pct}}% selling at the consumer price.",
     "priceListTitle": "Wholesale price list",
     "priceListPdf": "Wholesale price list (PDF)",
-    "priceListExcel": "Wholesale price list (Excel)"
+    "priceListExcel": "Wholesale price list (Excel)",
+    "saleType": "Sale type"
   }
 }
