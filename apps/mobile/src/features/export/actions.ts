@@ -1,4 +1,6 @@
 /** Export a ReportDoc: A4 PDF, Excel, thermal print, WhatsApp text. Used by every report screen. */
+import { colors } from '../../ui';
+import { buildReportSheet } from './excelSheet';
 import { a4PageOptions } from '../printing/pageOptions';
 import * as Print from 'expo-print';
 import { File, Paths } from 'expo-file-system';
@@ -10,12 +12,12 @@ import { currentPrinter } from '../printing/printerConfig';
 import { sendToPrinter } from '../printing/actions';
 import { PrintError } from '../printing/types';
 import { reportHtml } from './reportHtml';
-import { reportSheet, reportText, type ReportDoc } from './report';
+import { reportText, type ReportDoc } from './report';
 import { openWhatsApp, shareFile } from './whatsapp';
 
 /** SheetJS is ~1 MB: required on first use only, so it never slows the app start. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const xlsx = (): typeof import('xlsx') => require('xlsx');
+const xlsx = (): typeof import('xlsx-js-style') => require('xlsx-js-style');
 
 const t = (k: string) => i18n.t(k);
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -38,8 +40,7 @@ export async function exportReport(d: ReportDoc, kind: ExportKind, mobile?: stri
       return true;
     }
     if (kind === 'excel') {
-      const ws = xlsx().utils.aoa_to_sheet(reportSheet(d));
-      ws['!cols'] = d.columns.map(() => ({ wch: 18 }));
+      const ws = buildReportSheet(xlsx(), d, colors.primary['600']);
       const wb = xlsx().utils.book_new();
       wb.Workbook = { Views: [{ RTL: true }] };
       xlsx().utils.book_append_sheet(wb, ws, d.title.slice(0, 30));

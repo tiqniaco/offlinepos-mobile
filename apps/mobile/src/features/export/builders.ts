@@ -1,4 +1,5 @@
 /** Build ReportDocs from domain data. Labels come from i18n (report.*) so English users get English PDFs. */
+import { phoneLabel } from '../../lib/format';
 import { formatQty } from '@daftarak/shared';
 import { getDb } from '../../db/client';
 import { business } from '../../db/schema';
@@ -14,7 +15,8 @@ export { balanceWords, dayText } from './fmt';
 
 export async function bizHeader(): Promise<BizHeader> {
   const b = (await getDb().select().from(business).limit(1))[0]!;
-  return { businessName: b.name, address: b.address, phones: JSON.parse(b.phonesJson) as string[], vatNumber: b.vatRegistered ? b.vatNumber : null, currency: b.currency };
+  // Phones print in the local form customers dial («01012345678»), however they were saved.
+  return { businessName: b.name, address: b.address, phones: (JSON.parse(b.phonesJson) as string[]).map((p) => phoneLabel(p)).filter(Boolean), vatNumber: b.vatRegistered ? b.vatNumber : null, currency: b.currency };
 }
 
 export function statementDoc(s: Statement, b: BizHeader, detailed: boolean): ReportDoc {

@@ -1,6 +1,8 @@
 /**
  * Excel on the phone (SheetJS): template download, reading picked files, export. All offline.
  */
+import { styleTableSheet } from '../export/excelSheet';
+import colors from '../../ui/colors';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
@@ -13,14 +15,16 @@ import { withLockHold } from '../../state/lockHold';
 
 /** SheetJS is ~1 MB: required on first use only, so it never slows the app start. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const xlsx = (): typeof import('xlsx') => require('xlsx');
+const xlsx = (): typeof import('xlsx-js-style') => require('xlsx-js-style');
+/** Reading keeps the newer SheetJS build (widest file support); the styled build is only for writing. */
+const xlsxRead = (): typeof import('xlsx') => require('xlsx');
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Share rows as an RTL .xlsx (templates, exports). */
 export async function shareWorkbook(rows: (string | number)[][], fileName: string, sheetName: string) {
   const ws = xlsx().utils.aoa_to_sheet(rows);
-  ws['!cols'] = rows[0]!.map((h) => ({ wch: Math.max(12, String(h).length + 4) }));
+  styleTableSheet(xlsx(), ws, colors.primary['600']);
   // Right-to-left sheet for Arabic users.
   const wb = xlsx().utils.book_new();
   wb.Workbook = { Views: [{ RTL: true }] };
@@ -62,8 +66,8 @@ export async function pickSpreadsheet(): Promise<PickedSheet | null> {
   // Let the caller's spinner render before SheetJS blocks the JS thread.
   await new Promise((res) => setTimeout(res, 0));
   const b64 = await new File(asset.uri).base64();
-  const wb = xlsx().read(b64, { type: 'base64', cellDates: false, codepage: 65001 });
+  const wb = xlsxRead().read(b64, { type: 'base64', cellDates: false, codepage: 65001 });
   const first = wb.SheetNames[0]!;
-  const rows = xlsx().utils.sheet_to_json<unknown[]>(wb.Sheets[first]!, { header: 1, raw: true, blankrows: false, defval: null });
+  const rows = xlsxRead().utils.sheet_to_json<unknown[]>(wb.Sheets[first]!, { header: 1, raw: true, blankrows: false, defval: null });
   return { fileName: asset.name, sheetNames: wb.SheetNames, rows };
 }

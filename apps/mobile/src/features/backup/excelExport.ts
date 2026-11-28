@@ -1,4 +1,6 @@
 /** Excel of the main data (PLAN.md §9.5) — always allowed, even read-only: one workbook, one sheet per area. */
+import { styleTableSheet } from '../export/excelSheet';
+import colors from '../../ui/colors';
 import { File, Paths } from 'expo-file-system';
 import { sql } from 'drizzle-orm';
 import { getDb } from '../../db/client';
@@ -8,7 +10,7 @@ import type { Approval } from '../../domain/auth/approval';
 
 /** SheetJS is ~1 MB: required on first use only, so it never slows the app start. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const xlsx = (): typeof import('xlsx') => require('xlsx');
+const xlsx = (): typeof import('xlsx-js-style') => require('xlsx-js-style');
 
 const money = (v: unknown) => Number(v ?? 0) / 100;
 const yieldUi = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -81,6 +83,7 @@ export async function exportAllToExcel(opts: { range?: ExcelRange | null; onProg
       await yieldUi();
       if (chunk.length < CHUNK) break;
     }
+    styleTableSheet(X, ws!, colors.primary['600']);
     X.utils.book_append_sheet(wb, ws!, sh.name);
     opts.onProgress?.((i + 1) / (sheets.length + 1));
   }
