@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { Pressable } from '../../ui/Press';
 import { fonts } from '../../ui/fonts';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -150,7 +151,7 @@ export function AppearanceView({
           <Text variant="caption">{t('appearance.soundsHint')}</Text>
         </View>
         <Chip label={t('appearance.soundTry')} onPress={() => { playSound('scan'); setTimeout(() => playSound('add'), 260); setTimeout(() => playSound('sale'), 600); }} />
-        <Switch testID="sounds-switch" value={sounds} onValueChange={(v) => onSounds?.(v)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+        <Toggle testID="sounds-switch" value={sounds} onValueChange={(v) => onSounds?.(v)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
       </View>
       {sounds ? (
         <View style={[{ gap: 8, padding: 14, borderRadius: 16, backgroundColor: colors.paper.card }, shadow.soft]}>
@@ -168,7 +169,7 @@ export function AppearanceView({
           <Text variant="subtitle">{t('appearance.hapticsOn')}</Text>
           <Text variant="caption">{t('appearance.hapticsHint')}</Text>
         </View>
-        <Switch testID="haptics-switch" value={haptics} onValueChange={(v) => onHaptics?.(v)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+        <Toggle testID="haptics-switch" value={haptics} onValueChange={(v) => onHaptics?.(v)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
       </View>
 
       <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.paper.card }, shadow.soft]}>
@@ -176,7 +177,7 @@ export function AppearanceView({
           <Text variant="subtitle">{t('appearance.notificationsOn')}</Text>
           <Text variant="caption">{t('appearance.notificationsHint')}</Text>
         </View>
-        <Switch testID="notifications-switch" value={notifications} onValueChange={(v) => onNotifications?.(v)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+        <Toggle testID="notifications-switch" value={notifications} onValueChange={(v) => onNotifications?.(v)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
       </View>
 
       <SectionTitle>{t('appearance.textSize')}</SectionTitle>

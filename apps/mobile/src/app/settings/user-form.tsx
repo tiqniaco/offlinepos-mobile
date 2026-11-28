@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useEffect, useState } from 'react';
-import { View, Switch } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { eq } from 'drizzle-orm';
@@ -119,7 +120,7 @@ function UserForm() {
         <Card>
           <View className="flex-row items-center justify-between">
             <Text variant="subtitle">{active ? t('users.disable') : t('users.enable')}</Text>
-            <Switch value={!active} onValueChange={(v) => setActive(!v)} trackColor={{ true: colors.rose[500], false: colors.paper.line }} />
+            <Toggle value={!active} onValueChange={(v) => setActive(!v)} trackColor={{ true: colors.rose[500], false: colors.paper.line }} />
           </View>
         </Card>
       ) : null}

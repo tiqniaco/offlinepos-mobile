@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useState } from 'react';
-import { Alert, Platform, Switch, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Screen, Text, Button, Card, Chip, ListGroup, ListRow, SectionTitle, Banner, Icon, colors, fonts } from '../../ui';
@@ -141,7 +142,7 @@ export default function Printers() {
                 <Text variant="caption" style={{ flex: 1 }}>
                   {t('printers.narrowHint')}
                 </Text>
-                <Switch value={cfg.dots === 512} onValueChange={(v) => update({ ...cfg, dots: v ? 512 : 576 })} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+                <Toggle value={cfg.dots === 512} onValueChange={(v) => update({ ...cfg, dots: v ? 512 : 576 })} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
               </View>
             ) : null}
             {[
@@ -152,7 +153,7 @@ export default function Printers() {
                 <Text variant="subtitle" style={{ flex: 1 }}>
                   {label}
                 </Text>
-                <Switch value={!!cfg[k as 'autoPrint']} onValueChange={(v) => update({ ...cfg, [k as string]: v })} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+                <Toggle value={!!cfg[k as 'autoPrint']} onValueChange={(v) => update({ ...cfg, [k as string]: v })} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
               </View>
             ))}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

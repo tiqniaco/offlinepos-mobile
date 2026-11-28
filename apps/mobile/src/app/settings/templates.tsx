@@ -1,8 +1,9 @@
+import { Toggle } from '../../ui';
 import { A4Live } from '../../features/printing/A4Live';
 import { embeddedFontCss } from '../../features/printing/pdf';
 import { longSample } from '../../features/printing/sample';
 import { useEffect, useMemo, useState } from 'react';
-import { Switch, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { zatcaTimestamp, zatcaTlvBase64 } from '@daftarak/shared';
@@ -183,7 +184,7 @@ export default function Templates() {
               <Text variant="subtitle" style={{ flex: 1 }}>
                 {label}
               </Text>
-              <Switch value={!!tpl[k]} onValueChange={(v) => set(k, v as never)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+              <Toggle value={!!tpl[k]} onValueChange={(v) => set(k, v as never)} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
             </View>
           ))}
         </View>

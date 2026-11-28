@@ -1,6 +1,7 @@
+import { Toggle as AppToggle } from '../../ui/Toggle';
 import { useEffect, useRef, useState } from 'react';
 import { fonts } from '../../ui/fonts';
-import { Image, Linking, Switch, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
 import { Pressable } from '../../ui/Press';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +32,7 @@ function Toggle({ label, hint, value, onChange, disabled }: { label: string; hin
         <Text variant="subtitle">{label}</Text>
         {hint ? <Text variant="caption">{hint}</Text> : null}
       </View>
-      <Switch disabled={disabled} value={value} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+      <AppToggle disabled={disabled} value={value} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
     </View>
   );
 }

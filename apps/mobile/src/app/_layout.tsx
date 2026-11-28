@@ -1,4 +1,5 @@
 import '../lib/polyfills';
+import { StatusBand } from '../ui/StatusShade';
 import '../../global.css';
 import { useEffect } from 'react';
 import { Platform, View, useColorScheme } from 'react-native';
@@ -86,7 +87,7 @@ export default function RootLayout() {
   return (
     <KeyboardProvider>
     <SafeAreaProvider>
-      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <StatusBar style="light" />
       {/* Theme colours as CSS variables for NativeWind; `key` repaints every screen when the theme changes.
           Any touch counts as activity for the auto-lock timer. */}
       <View key={theme.version} style={[{ flex: 1, backgroundColor: colors.paper.DEFAULT }, vars(theme.vars)]} onTouchStart={touch}>
@@ -123,6 +124,7 @@ export default function RootLayout() {
             <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'fade_from_bottom' }} />
           </Stack.Protected>
         </Stack>
+        <StatusBand />
         <ToastHost />
         <UpdateGate />
         {status === 'ready' ? (

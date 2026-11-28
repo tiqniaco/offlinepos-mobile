@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useCallback, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { roleHas } from '@daftarak/shared';
@@ -181,7 +182,7 @@ export default function Shifts() {
               <Text variant="subtitle">{t('shift.require')}</Text>
               <Text variant="caption">{t('shift.requireHint')}</Text>
             </View>
-            <Switch
+            <Toggle
               value={requireShift}
               onValueChange={(v) => void changeSetting(getDb(), 'requireShift', v, { userId: user.id, deviceId: device.id }).then(reloadAppData).catch((e) => toast(errorMessage(t, e), 'error'))}
               trackColor={{ true: colors.primary[500], false: colors.paper.line }}

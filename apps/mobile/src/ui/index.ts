@@ -36,3 +36,4 @@ export { SuccessBurst } from './SuccessBurst';
 export { Pulse } from './Pulse';
 export { useReduceMotion } from './reduceMotion';
 export { StatusShade } from './StatusShade';
+export { Toggle } from './Toggle';

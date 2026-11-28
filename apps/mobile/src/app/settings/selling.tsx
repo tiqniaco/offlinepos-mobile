@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Screen, Text, Card, Button, Choice, TextField, SectionTitle, Banner, Icon, Chip, QtyField, IconBadge, colors, fonts } from '../../ui';
 import { PRICE_ROUNDING_STEPS, markupPrice, pricingOf } from '../../domain/inventory/quickPricing';
@@ -68,7 +69,7 @@ export default function SellingSettings() {
           <Text variant="subtitle">{title}</Text>
           <Text variant="caption">{hint}</Text>
         </View>
-        <Switch testID={testID} accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+        <Toggle testID={testID} accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
       </View>
     </Card>
   );

@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useMemo, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { guessPartyMapping, PARTY_IMPORT_FIELDS, partyImportTemplateAr, roleHas, SUPPLIER_IMPORT_FIELDS, validatePartyRows, type PartyImportField } from '@daftarak/shared';
@@ -178,7 +179,7 @@ export default function ImportParties() {
                 <Text variant="subtitle">{t('partyImport.updateExisting')}</Text>
                 <Text variant="caption">{t('partyImport.updateHint')}</Text>
               </View>
-              <Switch testID="party-import-update" value={update} onValueChange={setUpdate} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+              <Toggle testID="party-import-update" value={update} onValueChange={setUpdate} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
             </View>
           </Card>
           {validation.valid.slice(0, 8).map((r) => (

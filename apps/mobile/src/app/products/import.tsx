@@ -1,6 +1,7 @@
+import { Toggle } from '../../ui';
 import { useMemo, useState } from 'react';
 import { fonts } from '../../ui/fonts';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { IMPORT_FIELDS, guessMapping, validateImportRows, type ImportField } from '@daftarak/shared';
@@ -150,7 +151,7 @@ export default function ImportProducts() {
                 <Text variant="subtitle">{t('importer.updateExisting')}</Text>
                 <Text variant="caption">{t('importer.updateHint')}</Text>
               </View>
-              <Switch value={update} onValueChange={setUpdate} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+              <Toggle value={update} onValueChange={setUpdate} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
             </View>
           </Card>
           {validation.valid.slice(0, 5).map((r) => (

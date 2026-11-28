@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useEffect, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Pressable } from '../../ui/Press';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -202,7 +203,7 @@ export default function OfferForm() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text variant="subtitle" style={{ flex: 1 }}>{t('offers.allProducts')}</Text>
-            <Switch value={all} onValueChange={setAll} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+            <Toggle value={all} onValueChange={setAll} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
           </View>
           {!all ? (
             <View style={{ gap: 8, marginTop: 8 }}>
@@ -252,7 +253,7 @@ export default function OfferForm() {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text variant="subtitle" style={{ flex: 1 }}>{t('offers.active')}</Text>
-        <Switch value={active} onValueChange={setActive} trackColor={{ true: colors.leaf[500], false: colors.paper.line }} />
+        <Toggle value={active} onValueChange={setActive} trackColor={{ true: colors.leaf[500], false: colors.paper.line }} />
       </View>
       {err ? <Banner tone="danger" text={err} /> : null}
     </Screen>

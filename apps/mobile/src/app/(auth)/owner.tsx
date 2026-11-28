@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -109,7 +110,7 @@ export default function OwnerScreen() {
               <Text variant="subtitle">{t('security.biometric')}</Text>
               <Text variant="caption">{t('owner.bioHint')}</Text>
             </View>
-            <Switch value={bio} onValueChange={setBio} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+            <Toggle value={bio} onValueChange={setBio} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
           </View>
         </Card>
       ) : null}

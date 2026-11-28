@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useCallback, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { businessDay, formatMinor, offerLive, roleHas } from '@daftarak/shared';
@@ -90,7 +91,7 @@ export default function Offers() {
                     {r.startsDay || r.endsDay ? `  ·  ${r.startsDay ? dayText(r.startsDay) : '…'} → ${r.endsDay ? dayText(r.endsDay) : '…'}` : ''}
                   </Text>
                 </View>
-                <Switch
+                <Toggle
                   value={r.active}
                   disabled={locked}
                   onValueChange={(v) => { if (ctx) void saveOffer(ctx, { ...toDef(r), active: v }).then(load, (e) => toast(errorMessage(t, e), "error")); }}

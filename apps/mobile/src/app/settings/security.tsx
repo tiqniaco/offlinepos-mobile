@@ -1,5 +1,6 @@
+import { Toggle } from '../../ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View, Switch, Platform } from 'react-native';
+import { View, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
@@ -28,7 +29,7 @@ function Row({ icon, hue, title, hint, value, onChange, disabled, testID, end }:
           <Text variant="subtitle">{title}</Text>
           {hint ? <Text variant="caption">{hint}</Text> : null}
         </View>
-        {end ?? <Switch testID={testID} accessibilityLabel={title} value={!!value} disabled={disabled} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />}
+        {end ?? <Toggle testID={testID} accessibilityLabel={title} value={!!value} disabled={disabled} onValueChange={onChange} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />}
       </View>
     </Card>
   );
@@ -130,7 +131,7 @@ function Security() {
               <Text variant="subtitle">{t('approval.returnOver')}</Text>
               <Text variant="caption">{t('approval.returnOverHint', { amount: fmt(policy.returnOverMinor) })}</Text>
             </View>
-            <Switch testID="approval-return" accessibilityLabel={t('approval.returnOver')} value={policy.returnOver} disabled={!canManage} onValueChange={(v) => void setPolicy({ returnOver: v })} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
+            <Toggle testID="approval-return" accessibilityLabel={t('approval.returnOver')} value={policy.returnOver} disabled={!canManage} onValueChange={(v) => void setPolicy({ returnOver: v })} trackColor={{ true: colors.primary[500], false: colors.paper.line }} />
           </View>
           {policy.returnOver ? (
             <MoneyField
