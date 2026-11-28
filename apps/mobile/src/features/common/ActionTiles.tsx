@@ -29,7 +29,7 @@ export function ActionTiles({ tiles, columns = 4, flat = false }: { tiles: Tile[
           ]}
         >
           <IconBadge name={x.icon} hue={x.hue} size={34} />
-          <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 19, color: colors.ink.soft, textAlign: 'center' }}>
+          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 19, color: colors.ink.soft, textAlign: 'center' }}>
             {x.label}
           </Text>
         </PressableScale>
