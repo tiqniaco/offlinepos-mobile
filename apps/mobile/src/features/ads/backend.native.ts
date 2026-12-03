@@ -37,7 +37,8 @@ export const backend = {
     try {
       // Google UMP: shows the consent form only where required (EEA/UK…); returns immediately elsewhere.
       const info = await AdsConsent.gatherConsent();
-      personalised = !!info.canRequestAds && (await AdsConsent.getUserChoices()).selectPersonalisedAds;
+      // iOS: no tracking at all (no App Tracking Transparency prompt), so only non-personalised ads there.
+      personalised = Platform.OS !== 'ios' && !!info.canRequestAds && (await AdsConsent.getUserChoices()).selectPersonalisedAds;
       if (!info.canRequestAds) return;
     } catch {
       personalised = false;

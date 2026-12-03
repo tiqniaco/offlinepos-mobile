@@ -67,7 +67,8 @@ const config: ExpoConfig = {
         androidAppId: process.env.ADMOB_ANDROID_APP_ID || 'ca-app-pub-3940256099942544~3347511713',
         iosAppId: process.env.ADMOB_IOS_APP_ID || 'ca-app-pub-3940256099942544~1458002511',
         delayAppMeasurementInit: true,
-        userTrackingUsageDescription: 'بنستخدمه عشان الإعلانات في الباقة المجانية تكون مناسبة ليك. تقدر ترفض وهيظهر إعلانات عامة.',
+        // No userTrackingUsageDescription: the app does not track (iOS ads are non-personalised), so there is no
+        // App Tracking Transparency prompt and no NSUserTrackingUsageDescription in Info.plist.
       },
     ],
     './plugins/withReleaseSigning',
