@@ -81,6 +81,16 @@ export default function Pay() {
   const cashIn = rows.filter((r) => r.method === 'cash').reduce((s, r) => s + r.amountMinor, 0);
   const change = Math.max(0, sum - total);
   const row = rows[active] ?? rows[0]!;
+  /**
+   * Partial payment: whatever is not paid now goes on the customer's account (آجل). The cashier just types what the
+   * customer paid; the rest is added as a credit line (merged into an existing credit line).
+   */
+  const finalRows = (): PaymentInput[] => {
+    if (remaining <= 0) return rows;
+    const i = rows.findIndex((r) => r.method === 'credit');
+    if (i >= 0) return rows.map((r, j) => (j === i ? { ...r, amountMinor: r.amountMinor + remaining } : r));
+    return [...rows, { method: 'credit', amountMinor: remaining, label: null }];
+  };
 
   const setRow = (i: number, patch: Partial<PaymentInput>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   /** Amount typed / picked for the active row. In split mode the last row takes the remainder of the others. */
@@ -112,8 +122,15 @@ export default function Pay() {
   const finish = async (approvedBy?: SessionUser) => {
     if (!ctx || !priced || inFlight.current) return;
     setErr(null);
+    // Paying part now needs a customer to carry the rest.
+    if (remaining > 0 && !draft.customerId) {
+      fx.error();
+      setErr(t('pay.partialNeedsCustomer'));
+      return setCustOpen(true);
+    }
+    const payRows = finalRows();
     try {
-      settle(total, rows, !!draft.customerId);
+      settle(total, payRows, !!draft.customerId);
     } catch (e) {
       fx.error();
       return setErr(salesErrorMessage(t, e));
@@ -127,7 +144,7 @@ export default function Pay() {
     setBusy(true);
     let posted = false;
     try {
-      const r = await postSale(ctx, draft, rows, { approvedBy });
+      const r = await postSale(ctx, draft, payRows, { approvedBy });
       posted = true;
       cart.clear();
       fx.saleDone();
@@ -162,7 +179,7 @@ export default function Pay() {
   }
 
   return (
-    <Screen back title={t('pay.title')} footer={<Button testID="pay-confirm" title={t('pay.confirm')} loading={busy} disabled={sum < total} onPress={() => void finish()} />}>
+    <Screen back title={t('pay.title')} footer={<Button testID="pay-confirm" title={remaining > 0 ? t('pay.confirmPartial') : t('pay.confirm')} loading={busy} onPress={() => void finish()} />}>
       <View style={[{ borderRadius: 24, overflow: 'hidden' }, shadow.lifted]}>
         <LinearGradient colors={colors.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20, gap: 4 }}>
           <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 }}>{t('pay.due')}</Text>
@@ -236,11 +253,15 @@ export default function Pay() {
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text variant="subtitle">{remaining > 0 ? t('pay.remaining') : t('pay.change')}</Text>
+          <Text variant="subtitle">{remaining > 0 ? t('pay.remainingOnAccount') : t('pay.change')}</Text>
           <Text style={{ fontFamily: fonts.bold, fontSize: 26, lineHeight: 36, color: remaining > 0 ? colors.rose[700] : change > 0 ? colors.leaf[700] : colors.ink.DEFAULT }}>{fmt(remaining > 0 ? remaining : change)}</Text>
         </View>
         {cashIn > 0 && change > 0 ? <Text variant="caption">{t('pay.received')}: {fmt(cashIn)}</Text> : null}
+        {remaining > 0 && draft.customerName ? <Text variant="caption">{t('pay.partialHint', { amount: fmt(remaining), name: draft.customerName })}</Text> : null}
       </Card>
+      {remaining > 0 && !draft.customerId ? (
+        <Banner tone="warn" text={t('pay.partialNeedsCustomer')} action={t('pay.pickCustomer')} onAction={() => setCustOpen(true)} />
+      ) : null}
       {err ? <Banner tone="danger" text={err} /> : null}
       <CustomerSheet
         visible={custOpen}

@@ -844,7 +844,11 @@
     "confirm": "Confirm sale",
     "needCustomer": "On-credit needs a customer",
     "reference": "Reference (optional)",
-    "pickCustomer": "Choose customer"
+    "pickCustomer": "Choose customer",
+    "confirmPartial": "Confirm — rest on account",
+    "remainingOnAccount": "Remaining (on account)",
+    "partialHint": "The remaining {{amount}} goes on {{name}}'s account",
+    "partialNeedsCustomer": "To take part now and the rest on account, pick the customer first"
   },
   "approve": {
     "title": "Manager approval",

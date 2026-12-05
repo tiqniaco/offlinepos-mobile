@@ -844,7 +844,11 @@
     "confirm": "تأكيد البيع",
     "needCustomer": "الآجل محتاج تختار عميل",
     "reference": "رقم العملية (اختياري)",
-    "pickCustomer": "اختار العميل"
+    "pickCustomer": "اختار العميل",
+    "confirmPartial": "تأكيد — والباقي آجل",
+    "remainingOnAccount": "الباقي (آجل)",
+    "partialHint": "الباقي {{amount}} هيتسجل آجل على {{name}}",
+    "partialNeedsCustomer": "عشان العميل يدفع جزء والباقي آجل، اختار العميل الأول"
   },
   "approve": {
     "title": "موافقة المدير",
