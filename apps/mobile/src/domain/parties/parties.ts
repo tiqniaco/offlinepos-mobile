@@ -10,7 +10,8 @@ import { customers, partyBalances, partyLedger, suppliers } from '../../db/schem
 import type { Db } from '../../db/types';
 import { withTx } from '../../db/tx';
 import { appendAudit } from '../audit/audit';
-import { requirePermission } from '../auth/users';
+import { requirePermission, type SessionUser } from '../auth/users';
+import { roleHas } from '@daftarak/shared';
 import { assertCanWrite, assertWithinLimit } from '../licence/guard';
 import { ftsQuery } from '../inventory/search';
 import type { PartyCtx } from './customers';
@@ -18,7 +19,7 @@ import type { PartyCtx } from './customers';
 export type PartyType = 'C' | 'S';
 
 export class PartyError extends Error {
-  constructor(public readonly code: 'name_required' | 'not_found' | 'has_balance' | 'mobile_taken' | 'mobile_invalid') {
+  constructor(public readonly code: 'name_required' | 'not_found' | 'has_balance' | 'mobile_taken' | 'mobile_invalid' | 'limit_needs_manager') {
     super(code);
     this.name = 'PartyError';
   }
@@ -96,6 +97,8 @@ export async function savePartyTx(tx: Db, ctx: PartyCtx, type: PartyType, input:
   if (id) {
     const before = (await tx.select().from(tbl).where(eq(tbl.id, id)).limit(1))[0];
     if (!before || before.deletedAt) throw new PartyError('not_found');
+    // The credit limit guards the shop's money: only a manager / owner may change it (a cashier can't lift it).
+    if (type === 'C' && (values.creditLimitMinor ?? null) !== ((before as { creditLimitMinor?: number | null }).creditLimitMinor ?? null) && !roleHas(ctx.user.permissions, 'doc.void')) throw new PartyError('limit_needs_manager');
     await tx.update(tbl).set({ ...values, updatedAt: t, hlc: hlc.tick() } as never).where(eq(tbl.id, id));
     await appendAudit(tx, { action: 'party.update', entity: type === 'C' ? 'customers' : 'suppliers', entityId: id, before: { name: before.name, mobile: before.mobile }, after: { name, mobile }, userId: ctx.user.id, deviceId: ctx.device.id, at: t });
   } else {
@@ -107,6 +110,27 @@ export async function savePartyTx(tx: Db, ctx: PartyCtx, type: PartyType, input:
   }
   await refreshPartySearch(tx, type, id);
   return id;
+}
+
+/**
+ * Set (or clear with null) a customer's credit limit without opening the full customer form — used from the sale
+ * and payment screens. Same permission as editing the customer.
+ */
+export async function setCustomerCreditLimit(ctx: PartyCtx, id: string, limitMinor: number | null, opts: { approvedBy?: SessionUser | null } = {}): Promise<void> {
+  requirePermission(ctx.user, 'parties.manage');
+  // Same rule as selling over the limit: a manager / owner decides (themselves, or by PIN for a cashier).
+  if (!roleHas((opts.approvedBy ?? ctx.user).permissions, 'doc.void')) throw new PartyError('limit_needs_manager');
+  assertCanWrite();
+  if (limitMinor != null && (!Number.isInteger(limitMinor) || limitMinor < 0)) throw new PartyError('not_found');
+  const t = ctx.now?.() ?? Date.now();
+  hlc ??= new HybridLogicalClock(ctx.device.code);
+  await withTx(ctx.db, async (tx) => {
+    const before = (await tx.select({ limit: customers.creditLimitMinor, deletedAt: customers.deletedAt }).from(customers).where(eq(customers.id, id)).limit(1))[0];
+    if (!before || before.deletedAt) throw new PartyError('not_found');
+    const next = limitMinor && limitMinor > 0 ? limitMinor : null;
+    await tx.update(customers).set({ creditLimitMinor: next, updatedAt: t, hlc: hlc!.tick() } as never).where(eq(customers.id, id));
+    await appendAudit(tx, { action: 'party.update', entity: 'customers', entityId: id, before: { creditLimitMinor: before.limit }, after: { creditLimitMinor: next, approvedBy: opts.approvedBy?.id ?? null }, userId: ctx.user.id, deviceId: ctx.device.id, at: t });
+  });
 }
 
 /** Soft delete; refused while the balance is not zero (history stays intact). */

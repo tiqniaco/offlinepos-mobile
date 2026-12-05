@@ -14,6 +14,7 @@ import { useSalesCtx, useSalesSettings } from '../../features/sales/useSalesCtx'
 import { useCurrency } from '../../features/inventory/useInvCtx';
 import { ApproveSheet } from '../../features/sales/ApproveSheet';
 import { CustomerSheet, MethodCard } from '../../features/sales/sheets';
+import { CreditLimitSheet, useCustomerCredit } from '../../features/sales/CreditLimit';
 import { roleHas } from '@daftarak/shared';
 import { salesErrorMessage } from '../../features/sales/errors';
 import { useOfferCtx } from '../../features/sales/useOffers';
@@ -69,9 +70,14 @@ export default function Pay() {
   }, [total, split]);
   const [active, setActive] = useState(0);
   const [err, setErr] = useState<string | null>(null);
+  /** The last attempt was refused for the customer's credit limit. */
+  const [overLimit, setOverLimit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [approval, setApproval] = useState<null | 'discount' | 'price' | 'credit'>(null);
   const [custOpen, setCustOpen] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
+  const { credit, reload: reloadCredit } = useCustomerCredit(draft.customerId ?? null);
+  const canLimit = roleHas(ctx?.user.permissions ?? [], 'parties.manage');
   /** Split mode: the newest row follows "what is still due" until the cashier types its amount. */
   const autoLast = useRef(false);
   const fmt = (m: number) => money(m, currency, i18n.language);
@@ -122,6 +128,7 @@ export default function Pay() {
   const finish = async (approvedBy?: SessionUser) => {
     if (!ctx || !priced || inFlight.current) return;
     setErr(null);
+    setOverLimit(false);
     // Paying part now needs a customer to carry the rest.
     if (remaining > 0 && !draft.customerId) {
       fx.error();
@@ -155,6 +162,7 @@ export default function Pay() {
       fx.error();
       setErr(salesErrorMessage(t, e));
       // Over the customer's credit limit: a manager may approve it with their PIN.
+      if (e instanceof SalesError && e.code === 'credit_limit') setOverLimit(true);
       if (e instanceof SalesError && e.code === 'credit_limit' && !approvedBy) setApproval('credit');
     } finally {
       // After a successful post the screen is leaving: keep the guard on so a late tap can't post twice.
@@ -262,7 +270,20 @@ export default function Pay() {
       {remaining > 0 && !draft.customerId ? (
         <Banner tone="warn" text={t('pay.partialNeedsCustomer')} action={t('pay.pickCustomer')} onAction={() => setCustOpen(true)} />
       ) : null}
-      {err ? <Banner tone="danger" text={err} /> : null}
+      {/* Selling on account: the customer's limit, editable right here (no trip to the customer's page). */}
+      {draft.customerId && credit && (remaining > 0 || rows.some((r) => r.method === 'credit') || credit.limit) ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="wallet" size={20} color={colors.amber[600]} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 14, lineHeight: 21, color: colors.ink.DEFAULT }}>{credit.limit ? t('creditLimit.is', { amount: fmt(credit.limit) }) : t('creditLimit.none')}</Text>
+              <Text variant="caption">{t('creditLimit.owes', { amount: fmt(credit.balance) })}</Text>
+            </View>
+            {canLimit ? <Button testID="pay-credit-limit" kind="secondary" compact title={credit.limit ? t('creditLimit.edit') : t('creditLimit.set')} onPress={() => setLimitOpen(true)} /> : null}
+          </View>
+        </Card>
+      ) : null}
+      {err ? <Banner tone="danger" text={err} {...(overLimit && canLimit ? { action: t('creditLimit.raise'), onAction: () => setLimitOpen(true) } : {})} /> : null}
       <CustomerSheet
         visible={custOpen}
         ctx={ctx}
@@ -275,6 +296,22 @@ export default function Pay() {
           // Prices stay as shown here (the tier is not switched on the payment screen).
           if (c) useCart.getState().setCustomer(c.id, c.name);
           setErr(null);
+        }}
+      />
+      <CreditLimitSheet
+        visible={limitOpen}
+        ctx={ctx}
+        customerId={draft.customerId ?? null}
+        customerName={draft.customerName ?? null}
+        limit={credit?.limit ?? null}
+        balance={credit?.balance ?? 0}
+        currency={currency}
+        lang={i18n.language}
+        onClose={() => setLimitOpen(false)}
+        onSaved={() => {
+          setLimitOpen(false);
+          setErr(null);
+          reloadCredit();
         }}
       />
       <ApproveSheet visible={!!approval} needs={approval ?? 'discount'} onClose={() => setApproval(null)} onApproved={(u) => { setApproval(null); void finish(u); }} />

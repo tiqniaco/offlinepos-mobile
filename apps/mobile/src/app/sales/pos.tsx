@@ -19,6 +19,7 @@ import { cartLineFor, listDrafts, parkSale, priceDraft, saveQuotation, type Pric
 import { getCustomer, partyBalance } from '../../domain/parties/customers';
 import { PosView, type SearchHit } from '../../features/sales/PosView';
 import { CustomerSheet, InvoiceDiscountSheet, LineSheet, PosMenu } from '../../features/sales/sheets';
+import { CreditLimitSheet, useCustomerCredit } from '../../features/sales/CreditLimit';
 import { useSalesCtx, useSalesSettings } from '../../features/sales/useSalesCtx';
 import { useCurrency } from '../../features/inventory/useInvCtx';
 import { salesErrorMessage } from '../../features/sales/errors';
@@ -61,7 +62,8 @@ export default function Sell() {
   const [discOpen, setDiscOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [parked, setParked] = useState(0);
-  const [custNote, setCustNote] = useState<string | null>(null);
+  const { credit, reload: reloadCredit } = useCustomerCredit(cart.customerId);
+  const [limitOpen, setLimitOpen] = useState(false);
   const oc = useOfferCtx();
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponText, setCouponText] = useState('');
@@ -86,27 +88,13 @@ export default function Sell() {
   );
 
   // Customer balance / credit-limit note.
-  useEffect(() => {
-    const id = cart.customerId;
-    if (!id) return setCustNote(null);
-    let alive = true;
-    void (async () => {
-      try {
-        const db = getDb();
-        const [c, bal] = await Promise.all([getCustomer(db, id), partyBalance(db, 'C', id)]);
-        if (!alive) return;
-        const parts: string[] = [];
-        if (bal) parts.push(t('pos.customerBalance', { amount: money(bal, currency, i18n.language) }));
-        if (c?.creditLimitMinor && bal > c.creditLimitMinor) parts.push(t('pos.overLimit', { limit: money(c.creditLimitMinor, currency, i18n.language) }));
-        setCustNote(parts.join('  ·  ') || null);
-      } catch {
-        if (alive) setCustNote(null);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [cart.customerId, currency, i18n.language, t]);
+  const custNote = useMemo(() => {
+    if (!cart.customerId || !credit) return null;
+    const parts: string[] = [];
+    if (credit.balance) parts.push(t('pos.customerBalance', { amount: money(credit.balance, currency, i18n.language) }));
+    if (credit.limit) parts.push(credit.balance > credit.limit ? t('pos.overLimit', { limit: money(credit.limit, currency, i18n.language) }) : t('creditLimit.is', { amount: money(credit.limit, currency, i18n.language) }));
+    return parts.join('  ·  ') || null;
+  }, [cart.customerId, credit, currency, i18n.language, t]);
 
   // Live search (name / partial barcode).
   useEffect(() => {
@@ -342,6 +330,21 @@ export default function Sell() {
           await retier(c?.priceTier ?? 'retail');
         }}
       />
+      <CreditLimitSheet
+        visible={limitOpen}
+        ctx={ctx}
+        customerId={cart.customerId}
+        customerName={cart.customerName}
+        limit={credit?.limit ?? null}
+        balance={credit?.balance ?? 0}
+        currency={currency}
+        lang={i18n.language}
+        onClose={() => setLimitOpen(false)}
+        onSaved={() => {
+          setLimitOpen(false);
+          reloadCredit();
+        }}
+      />
       <InvoiceDiscountSheet
         visible={discOpen}
         value={cart.invoiceDiscount}
@@ -378,6 +381,9 @@ export default function Sell() {
                   },
                 },
               ]
+            : []),
+          ...(cart.customerId && roleHas(user?.permissions ?? [], 'parties.manage')
+            ? [{ key: 'limit', icon: 'wallet' as const, hue: 'amber' as const, title: t('creditLimit.menu'), value: credit?.limit ? money(credit.limit, currency, i18n.language) : t('creditLimit.none'), onPress: () => setLimitOpen(true) }]
             : []),
           { key: 'quotes', icon: 'list', hue: 'sky', title: t('pos.quotations'), onPress: () => router.push({ pathname: '/sales/drafts', params: { type: 'QUOTATION' } }) },
           { key: 'invoices', icon: 'card', hue: 'primary', title: t('pos.invoices'), onPress: () => router.push('/sales') },

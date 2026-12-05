@@ -872,7 +872,8 @@
       "approval_required": "This action needs a manager's approval",
       "approval_invalid": "The approval expired. Ask the manager to type their PIN again.",
       "no_right": "This user doesn't have that right"
-    }
+    },
+    "creditLimitBody": "Changing the customer's credit limit needs a manager. Ask the manager to enter their PIN."
   },
   "done": {
     "title": "Sale complete",
@@ -1147,7 +1148,8 @@
       "not_found": "Not found",
       "has_balance": "Can't delete with an open balance. Settle it first.",
       "mobile_taken": "This mobile belongs to someone else",
-      "mobile_invalid": "Invalid mobile number — e.g. 01012345678"
+      "mobile_invalid": "Invalid mobile number — e.g. 01012345678",
+      "limit_needs_manager": "Only a manager or the owner can change the credit limit"
     },
     "noResults": "No results"
   },
@@ -2442,5 +2444,19 @@
     "priceListPdf": "Wholesale price list (PDF)",
     "priceListExcel": "Wholesale price list (Excel)",
     "saleType": "Sale type"
+  },
+  "creditLimit": {
+    "title": "Credit limit",
+    "menu": "Customer credit limit",
+    "none": "No limit",
+    "is": "Credit limit: {{amount}}",
+    "owes": "Owes now: {{amount}}",
+    "set": "Set a limit",
+    "edit": "Edit limit",
+    "label": "Most the customer can owe",
+    "hint": "Once the balance passes this, a sale on account needs a manager. Leave empty for no limit.",
+    "clear": "Remove the limit",
+    "saved": "Credit limit saved",
+    "raise": "Raise the limit"
   }
 }

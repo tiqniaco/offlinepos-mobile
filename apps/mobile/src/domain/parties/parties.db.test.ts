@@ -6,7 +6,7 @@ import { setLicenceState } from '../licence/guard';
 import type { SessionUser } from '../auth/users';
 import { ensureInventorySeed } from '../inventory/seed';
 import { partyBalance } from './customers';
-import { countParties, listParties, saveParty } from './parties';
+import { countParties, getParty, listParties, saveParty, setCustomerCreditLimit } from './parties';
 import { customersDue, partyDue } from './statement';
 import { createPartyWithOpening, listVouchers, postVoucher, type VoucherCtx } from '../vouchers/vouchers';
 
@@ -29,6 +29,21 @@ beforeEach(async () => {
 });
 
 describe('parties', () => {
+  it('sets and clears a customer credit limit from the sale screen; needs parties.manage', async () => {
+    const id = await saveParty(ctx, 'C', { name: 'عميل' });
+    await setCustomerCreditLimit(ctx, id, 500_00);
+    expect((await getParty(db, 'C', id))?.creditLimitMinor).toBe(500_00);
+    await setCustomerCreditLimit(ctx, id, null);
+    expect((await getParty(db, 'C', id))?.creditLimitMinor ?? null).toBeNull();
+    // A cashier needs a manager: alone it is refused (here and in the customer form), with the manager's approval it works.
+    await expect(setCustomerCreditLimit({ ...ctx, user: user(cashier) }, id, 100)).rejects.toMatchObject({ code: 'limit_needs_manager' });
+    await expect(saveParty({ ...ctx, user: user(cashier) }, 'C', { id, name: 'عميل', creditLimitMinor: 100 })).rejects.toMatchObject({ code: 'limit_needs_manager' });
+    await setCustomerCreditLimit({ ...ctx, user: user(cashier) }, id, 100, { approvedBy: user() });
+    expect((await getParty(db, 'C', id))?.creditLimitMinor).toBe(100);
+    // Editing other fields keeps working for a cashier.
+    await saveParty({ ...ctx, user: user(cashier) }, 'C', { id, name: 'عميل 2', creditLimitMinor: 100 });
+  });
+
   it('rejects a mobile that is not a valid number; accepts and normalises a valid one', async () => {
     await expect(saveParty(ctx, 'C', { name: 'أحمد', mobile: '12345' })).rejects.toMatchObject({ code: 'mobile_invalid' });
     const id = await saveParty(ctx, 'C', { name: 'أحمد', mobile: '1012345678' });
